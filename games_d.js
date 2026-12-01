@@ -199,7 +199,7 @@ GAMES[18]={title:'Runaway Ticket',type:'Flying',icon:'star',startLabel:'Catch th
  how:'The golden train ticket has blown out of the window! Hold the screen (or the OK button) to lift it on the wind, and let go to let it drift down. Dodge the snowy pines and the sleepy snow clouds, grab the gold stars and ride the swirly gusts all the way back to the train. You have three hearts.',
  start(api){const C=api.canvas(),ctx=C.ctx,fx=Fx();
   let T=0,held=false,y=.42,vy=0,rot=0,dist=0,camX=0,lives=3,stars=0,stun=0,obs=[],nextX=.9,done=false,endT=0,fail=0,boost=0,owlSay=0,owlX=0,lastHit='';const LEN=34;
-  api.on(C.c,'pointerdown',e=>{held=true;C.c.setPointerCapture&&C.c.setPointerCapture(e.pointerId);if(T>1.6)noiseS(.22,.05,'bandpass',900)});api.on(C.c,'pointerup',()=>held=false);api.on(C.c,'pointercancel',()=>held=false);
+  api.on(C.c,'pointerdown',e=>{held=true;C.c.setPointerCapture&&C.c.setPointerCapture(e.pointerId);if(T>1.6&&!(window.SFXB&&SFXB.play('4A',.8,.9+Math.random()*.2)))noiseS(.22,.05,'bandpass',900)});api.on(C.c,'pointerup',()=>held=false);api.on(C.c,'pointercancel',()=>held=false);
   api.key((e,down)=>{if(holdKey(e.key)){held=down;return true}});
   function spawn(wx,p){const gc=rnd(.3,.58),gap=lerp(.43,.32,p),r=R();
    if(r<.36)obs.push({k:'bot',x:wx,y:gc+gap/2,owl:R()<.35,seed:(R()*1e6|0)+1});else if(r<.66)obs.push({k:'top',x:wx,y:gc-gap/2,seed:(R()*1e6|0)+1});else{obs.push({k:'top',x:wx,y:gc-gap/2,seed:(R()*1e6|0)+1});obs.push({k:'bot',x:wx+.02,y:gc+gap/2,owl:R()<.25,seed:(R()*1e6|0)+1})}
@@ -213,16 +213,16 @@ GAMES[18]={title:'Runaway Ticket',type:'Flying',icon:'star',startLabel:'Catch th
    if(T<1.6)y=.42+Math.sin(T*3)*.02;if(fail){vy+=dt*.9;y=Math.min(.93,y+vy*dt)}
    rot=lerp(rot,(fail?2.4:vy*1.4)+Math.sin(T*5)*.06,Math.min(1,dt*6));stun=Math.max(0,stun-dt);
    const tx=w*.28,ty=y*h,tw=clamp(U*.13,50,130),th=tw*.48,cw=U*.07,hw=U*.14;
-   function hit(k){lives--;stun=1.3;vy=k==='top'?.38:-.45;sfx.bad();noiseS(.35,.25,'lowpass',500);fx.add(tx,Math.max(ty-th,U*.2),lives>0?(k==='top'?'Bonk! Into the cloud':'Ouch, prickly!'):'Oh no!','#ffd0d0');if(lives<=0){fail=T;held=false;vy=.1}}
+   function hit(k){lives--;stun=1.3;vy=k==='top'?.38:-.45;if(!(window.SFXB&&SFXB.play('4D'))){sfx.bad();noiseS(.35,.25,'lowpass',500);}fx.add(tx,Math.max(ty-th,U*.2),lives>0?(k==='top'?'Bonk! Into the cloud':'Ouch, prickly!'):'Oh no!','#ffd0d0');if(lives<=0){fail=T;held=false;vy=.1}}
    for(let i=obs.length-1;i>=0;i--){const o=obs[i],sx=(o.x-camX)*ws;if(sx<-U*.6){obs.splice(i,1);continue}if(sx>w+U*.6)continue;
     if(o.k==='bot'){const tip=o.y*h,base=h*.99;tallPine(ctx,sx,base,tip,hw);if(o.owl){const blink=Math.sin(T*1.3+o.seed)>.95;owl(ctx,sx,tip-U*.035,U*.06,blink);if(!o.said&&sx<tx+U*.25){o.said=1;owlSay=T;owlX=o}}
      const hwAt=yy=>hw*clamp((yy-tip)/(base-tip),0,1);if(go&&!endT&&stun<=0&&ty+th*.38>tip&&Math.abs(sx-tx)<hwAt(ty+th*.38)*.9+tw*.36)hit('bot')}
     if(o.k==='top'){const bot=o.y*h,near=Math.abs(sx-tx)<U*.25;snowCloud(ctx,sx,bot,cw,T,o.seed,near&&ty-bot<U*.18);if(go&&!endT&&stun<=0&&Math.abs(sx-tx)<cw*1.05+tw*.32&&ty-th*.32<bot-cw*.12)hit('top')}
     if(o.k==='star'&&!o.got){const sy=o.y*h+Math.sin(T*3+o.x*7)*U*.012,r=U*.026;const gl=ctx.createRadialGradient(sx,sy,0,sx,sy,r*2.6);gl.addColorStop(0,'rgba(255,226,120,.55)');gl.addColorStop(1,'rgba(255,226,120,0)');ctx.fillStyle=gl;ctx.fillRect(sx-r*3,sy-r*3,r*6,r*6);
      ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.sin(T*2+o.x)*.25);ctx.fillStyle='#ffd65a';star5(ctx,0,0,r);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';star5(ctx,-r*.15,-r*.15,r*.45);ctx.fill();ctx.restore();
-     if(!fail&&Math.hypot(sx-tx,sy-ty)<tw*.55+r){o.got=1;stars++;fx.add(sx,sy,'+1','#fff3c4');sfx.note(880+stars%5*110,.12)}}
+     if(!fail&&Math.hypot(sx-tx,sy-ty)<tw*.55+r){o.got=1;stars++;fx.add(sx,sy,'+1','#fff3c4');if(!(window.SFXB&&SFXB.play('4B',1,1+stars%5*.06)))sfx.note(880+stars%5*110,.12)}}
     if(o.k==='gust'){const gy=o.y*h,R0=U*.07;ctx.save();ctx.lineCap='round';for(let j=0;j<3;j++){ctx.strokeStyle=`rgba(225,240,255,${.75-j*.2})`;ctx.lineWidth=U*.008;ctx.beginPath();const a0=T*4+j*2.1;ctx.arc(sx,gy,R0*(1-j*.25),a0,a0+4.2);ctx.stroke()}ctx.restore();
-     if(!o.used&&go&&Math.abs(sx-tx)<R0+tw*.3&&Math.abs(gy-ty)<R0+th){o.used=1;stars+=3;boost=1;fx.add(tx,Math.max(ty-th,U*.2),'Whoosh! +3','#dff1ff');sfx.note(660,.25);sfx.note(990,.3);noiseS(.6,.12,'bandpass',1400)}}}
+     if(!o.used&&go&&Math.abs(sx-tx)<R0+tw*.3&&Math.abs(gy-ty)<R0+th){o.used=1;stars+=3;boost=1;fx.add(tx,Math.max(ty-th,U*.2),'Whoosh! +3','#dff1ff');if(!(window.SFXB&&SFXB.play('4C'))){sfx.note(660,.25);sfx.note(990,.3);noiseS(.6,.12,'bandpass',1400)}}}}
    // the train waits at the end
    const trainX=(LEN*.36+1.1-camX)*ws,s=U*.2;let win=null;
    if(T<3){const k=clamp((T-.5)/2.2,0,1),cx=w*.04+k*k*w*1.1;ctx.fillStyle='#4a3a40';ctx.fillRect(0,h*.92,w,U*.008);win=coachV(ctx,cx,h*.92,s,T,'sad');engineV(ctx,cx+s*2.4,h*.92,s,T);if(T<2.6)bubble(ctx,win[0],win[1]-s*.42,'My ticket!',clamp(U*.034,14,26),clamp(2.6-T,0,1))}
@@ -336,7 +336,7 @@ GAMES[19]={title:'House Party Trick',type:'Timing',icon:'candle',startLabel:'Sta
   const win=Array.from({length:N},(_,i)=>({party:i<2?rnd(3.5,5):rnd(5,9),act:pick(ACTS),hat:pick(HATS),pop:1,flash:0,t:rnd(0,9),off:0}));
   let T=0,sel=1,keyMode=false,van=null,vanWait=3.2,passes=0,PASSES=7,sus=0,peak=0,susUp=0,looks=0,done=false,fin=0,checked=new Set(),say=null;
   const cells=()=>houseGeo(C.w,C.h).W;
-  const tap=i=>{const wd=win[i];if(wd.party>2.2){wd.flash=.3;sfx.tick();return}const lvl=passes/PASSES;wd.party=rnd(lerp(7,4.5,lvl),lerp(10,6.5,lvl));wd.act=pick(ACTS);wd.hat=pick(HATS);wd.pop=0;sfx.pop();sfx.note(523+i*90,.12)};
+  const tap=i=>{const wd=win[i];if(wd.party>2.2){wd.flash=.3;sfx.tick();return}const lvl=passes/PASSES;wd.party=rnd(lerp(7,4.5,lvl),lerp(10,6.5,lvl));wd.act=pick(ACTS);wd.hat=pick(HATS);wd.pop=0;if(!(window.SFXB&&SFXB.play('8A'))){sfx.pop();sfx.note(523+i*90,.12)}};
   api.on(C.c,'pointerdown',e=>{keyMode=false;const [px,py]=C.pos(e);const cs=cells();let best=-1,bd=1e9;cs.forEach((c,i)=>{const pad=Math.max(16,c.w*.4);if(px>c.x-pad&&px<c.x+c.w+pad&&py>c.y-pad&&py<c.y+c.h+pad){const d=Math.hypot(px-c.x-c.w/2,py-c.y-c.h/2);if(d<bd){bd=d;best=i}}});if(best>=0)tap(best)});
   const nav=(dx,dy)=>{const cs=cells(),c0=cs[sel];let best=sel,bd=1e9;cs.forEach((c,i)=>{if(i===sel)return;const vx=c.x+c.w/2-(c0.x+c0.w/2),vy=c.y+c.h/2-(c0.y+c0.h/2);const along=vx*dx+vy*dy;if(along<=4)return;const d=along+Math.abs(vx*dy-vy*dx)*2;if(d<bd){bd=d;best=i}});sel=best};
   api.key((e,down)=>{const K={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};if(!(e.key in K)&&e.key!=='Enter'&&e.key!==' ')return false;if(!down)return true;keyMode=true;if(K[e.key])nav(...K[e.key]);else tap(sel);return true});
@@ -355,8 +355,8 @@ GAMES[19]={title:'House Party Trick',type:'Timing',icon:'candle',startLabel:'Sta
     ctx.save();ctx.globalCompositeOperation='lighter';const top=G.peak+G.HW*.1,bot=G.gy;const cone=ctx.createLinearGradient(0,vy-vs*8,0,top);cone.addColorStop(0,'rgba(255,248,200,.28)');cone.addColorStop(1,'rgba(255,248,200,.05)');ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(vx+vs*1.4,vy-vs*12.6);ctx.lineTo(bx-G.HW*.11,(top+bot)/2-(bot-top)*.25);ctx.lineTo(bx+G.HW*.11,(top+bot)/2+(bot-top)*.25);ctx.lineTo(vx+vs*2.6,vy-vs*12.6);ctx.fill();
     const sp=ctx.createRadialGradient(bx,(top+bot)/2,0,bx,(top+bot)/2,G.HW*.3);sp.addColorStop(0,'rgba(255,250,215,.34)');sp.addColorStop(1,'rgba(255,250,215,0)');ctx.fillStyle=sp;ctx.beginPath();ctx.ellipse(bx,(top+bot)/2,G.HW*.11,(bot-top)*.6,0,0,6.283);ctx.fill();ctx.restore();
     ctx.fillStyle='#2a2a3a';ctx.fillRect(vx+vs*1.6,vy-vs*12.4,vs*.8,vs*1.4);ctx.fillStyle='#fff6c0';ctx.beginPath();ctx.arc(vx+vs*2,vy-vs*12.6,vs*.7,0,6.283);ctx.fill();
-    let dark=0;cs.forEach((cl,i)=>{if(Math.abs(bx-(cl.x+cl.w/2))<cl.w/2+G.HW*.05){if(win[i].party>0){if(!checked.has(i)){checked.add(i);looks++}}else{dark++;if(!checked.has('d'+i)){checked.add('d'+i);sfx.bad();noiseS(.3,.2,'lowpass',400);fx.add(cl.x+cl.w/2,cl.y,'Hmm?','#ffd0d0');say={t:T,s:pick(['Hmm… lights off?','Is anyone home?','Ooh, an empty room!'])}}}}});
-    if(dark&&go){sus=Math.min(1,sus+dt*.3*dark);susUp=.3;van.slow=Math.max(van.slow,.3);if(Math.floor(T*6)!==Math.floor((T-dt)*6))sfx.note(220+sus*300,.06)}
+    let dark=0;cs.forEach((cl,i)=>{if(Math.abs(bx-(cl.x+cl.w/2))<cl.w/2+G.HW*.05){if(win[i].party>0){if(!checked.has(i)){checked.add(i);looks++}}else{dark++;if(!checked.has('d'+i)){checked.add('d'+i);if(!(window.SFXB&&SFXB.play('8B'))){sfx.bad();noiseS(.3,.2,'lowpass',400);}fx.add(cl.x+cl.w/2,cl.y,'Hmm?','#ffd0d0');say={t:T,s:pick(['Hmm… lights off?','Is anyone home?','Ooh, an empty room!'])}}}}});
+    if(dark&&go){sus=Math.min(1,sus+dt*.3*dark);susUp=.3;van.slow=Math.max(van.slow,.3);if(Math.floor(T*6)!==Math.floor((T-dt)*6))if(!(window.SFXB&&SFXB.every('8C',1.6,.6+sus*.4)))sfx.note(220+sus*300,.06)}
     vanV(ctx,vx,vy,vs,van.slow,T);
     if(!van.said&&vx<G.x0-vs*4&&!van.slow){van.said=1;if(!say||T-say.t>2)say={t:T,s:pick(['Too busy. Drive on!','Big party in there.','Nope, full house!'])}}
     if(say&&T-say.t<1.8)bubble(ctx,vx+vs*1.2,vy-vs*12,say.s,clamp(U*.03,13,24),clamp((1.8-(T-say.t))*3,0,1));
@@ -393,7 +393,7 @@ GAMES[20]={title:'Grocery Dash',type:'Memory',icon:'cookie',startLabel:'Show me 
  start(api){const keys=Object.keys(GROC);const list=shuffle(keys).slice(0,5);const got=new Set();
   const memo=el('div','gcenter');memo.innerHTML=`<div class="tag">Remember the list!</div><h3>Shopping list</h3>`;const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;width:min(640px,92%);margin:6px auto';
   list.forEach(k=>{const c=el('div');c.style.cssText='display:flex;flex-direction:column;align-items:center;gap:4px;background:#fffaf0;border-radius:16px;padding:10px;box-shadow:0 3px 0 #c9a868;font:600 clamp(15px,2.4vmin,22px)/1.1 var(--ui);color:#3b2414';const cv=el('canvas');cv.width=cv.height=120;cv.style.width=cv.style.height='clamp(54px,11vmin,90px)';const x=cv.getContext('2d');const draw=()=>{x.clearRect(0,0,120,120);grocery(x,k,60,60,100)};draw();setTimeout(draw,300);c.append(cv,document.createTextNode(GROC[k]));grid.append(c)});
-  const cnt=el('div','timer','6');memo.append(grid,cnt);api.stage.append(memo);let left=6;const tick=()=>{left--;cnt.textContent=left;sfx.tick();if(left<=0){memo.remove();race()}else api.later(tick,1000)};api.later(tick,1000);
+  const cnt=el('div','timer','6');memo.append(grid,cnt);api.stage.append(memo);let left=6;const tick=()=>{left--;cnt.textContent=left;if(!(window.SFXB&&SFXB.play('7A')))sfx.tick();if(left<=0){memo.remove();race()}else api.later(tick,1000)};api.later(tick,1000);
   function race(){const C=api.canvas(),ctx=C.ctx,fx=Fx();let T=0,lane=1,ly=1,items=[],spawnT=1,wrong=0,lives=3,time=0,done=false,fin=0,bump=0,dist=0,say=null;
    const LX=[-1.1,0,1.1],S=2.15,FAR=15;let HS=2.3,HC=3.3;
    const PAL=['#d84a4a','#f2b33d','#4a8fd8','#56b06a','#e27ab0','#8a6ad0','#f08a3c','#3bb3b0','#f4e3b0'];
@@ -453,9 +453,9 @@ GAMES[20]={title:'Grocery Dash',type:'Memory',icon:'cookie',startLabel:'Show me 
       const k1=(R()<.55&&need.length)?pick(need):pick(others);items.push({k:k1,lane:l1,d:FAR});if(prog>.25&&R()<.45){const l2=(l1+1+((R()*2)|0))%3;items.push({k:list.includes(k1)?pick(others):(need.length?pick(need):pick(others)),lane:l2,d:FAR})}}}
     bump=Math.max(0,bump-dt);const cX=lerp(LX[0],LX[2],ly/2)+(bump>0?Math.sin(T*50)*.03:0),cartP=P(cX,.3,0),cTop=P(cX,.3,1.45);
     for(let i=items.length-1;i>=0;i--){const it=items[i];it.d-=v*dt;
-     if(it.d<1.25&&it.d>.4&&Math.abs(it.lane-ly)<.5){items.splice(i,1);const sy=cTop[1];if(list.includes(it.k)&&!got.has(it.k)){got.add(it.k);sfx.good();sfx.note(660+got.size*80,.15);fx.add(cartP[0],sy,'On the list!','#dff7e2');say={t:T,s:pick(['Got it!','Yes, '+GROC[it.k].toLowerCase()+'!','Check!'])}}
+     if(it.d<1.25&&it.d>.4&&Math.abs(it.lane-ly)<.5){items.splice(i,1);const sy=cTop[1];if(list.includes(it.k)&&!got.has(it.k)){got.add(it.k);if(!(window.SFXB&&SFXB.play('7B'))){sfx.good();sfx.note(660+got.size*80,.15);}fx.add(cartP[0],sy,'On the list!','#dff7e2');say={t:T,s:pick(['Got it!','Yes, '+GROC[it.k].toLowerCase()+'!','Check!'])}}
       else if(list.includes(it.k)){sfx.pop();fx.add(cartP[0],sy,'Already got it','#fff3c4')}
-      else{wrong++;lives--;bump=.4;sfx.bad();noiseS(.25,.2,'lowpass',500);fx.add(cartP[0],sy,'Not on the list!','#ffd0d0');say={t:T,s:pick(['Oops!','Who wanted '+GROC[it.k].toLowerCase()+'?','That’s not on the list!'])}}continue}
+      else{wrong++;lives--;bump=.4;if(!(window.SFXB&&SFXB.play('7C'))){sfx.bad();noiseS(.25,.2,'lowpass',500);}fx.add(cartP[0],sy,'Not on the list!','#ffd0d0');say={t:T,s:pick(['Oops!','Who wanted '+GROC[it.k].toLowerCase()+'?','That’s not on the list!'])}}continue}
      if(it.d<-.8)items.splice(i,1)}
     items.slice().sort((a,b)=>b.d-a.d).forEach(it=>{const p=P(LX[it.lane],it.d,0),s=L*.95/(1+Math.max(it.d,-.5));ctx.fillStyle='rgba(40,40,70,.22)';ctx.beginPath();ctx.ellipse(p[0],p[1],s*.4,s*.08,0,0,6.283);ctx.fill();grocery(ctx,it.k,p[0],p[1]-s*.45+Math.sin(T*4+it.d)*s*.03,s)});
     {const cx=cX,j=go?Math.abs(Math.sin(T*16))*.012:0,B0=.12,B1=1.12,yb=.55+j,yt=1.05+j,wn=.48,wf=.4,p=(x,d,y)=>P(cx+x,d,y),k0=L/(1+B0),lw=Math.max(1,k0*.01);

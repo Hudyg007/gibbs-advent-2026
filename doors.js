@@ -136,11 +136,11 @@ const jokes=list=>`<p>Tap each joke to see the answer. Take turns reading them o
 const facts=list=>list.map(([i,f])=>`<div class="fact"><img alt="" src="${ICON(i)}"><div>${f}</div></div>`).join('');
 
 const TREATS={
-1:{kind:'Recipe',title:'Snowy Hot Chocolate',html:recipe('cocoa','The perfect start to December. Make a mug for everyone and drink it while you explore the village.','Makes 4 mugs',
+1:{kind:'Recipe',title:'Snowy Hot Chocolate',html:recipe('cocoa','The perfect start to December, and the same treat they serve on the night train to the North Pole. Make a mug for everyone and drink it while you explore the village.','Makes 4 mugs',
  ['4 cups of milk (any kind)','½ cup chocolate chips or chopped chocolate','2 tablespoons cocoa powder','2 tablespoons sugar','A pinch of salt','½ teaspoon vanilla','Mini marshmallows and whipped cream, for the snow on top'],
  ['Warm the milk in a pot over medium heat until it’s steaming, but not boiling.','Whisk in the cocoa powder, sugar and salt until there are no lumps.','Add the chocolate and keep whisking until it melts.','Take it off the heat and stir in the vanilla.','Pour into mugs and pile on a snowdrift of marshmallows and cream.'],
  'A candy cane makes a great stirring stick, and it adds a little peppermint.')},
-2:{kind:'Carol',title:'Jingle Bells',html:carol('bell','Written by James Lord Pierpont in 1857, and first sung for Thanksgiving, not Christmas! Sing along together, and shake something jingly on every “jingle”.',
+2:{kind:'Carol',title:'Jingle Bells',html:carol('bell','Written by James Lord Pierpont in 1857. Some people say it was first sung for Thanksgiving, not Christmas! Sing along together, and shake something jingly on every “jingle”.',
  [`Dashing through the snow
 In a one-horse open sleigh,
 O’er the fields we go,
@@ -158,13 +158,13 @@ Jingle all the way!
 Oh, what fun it is to ride
 In a one-horse open sleigh!`])},
 3:{kind:'Movie night',title:'The Polar Express',html:movie('bell','2004','Rated G','A boy who isn’t sure he believes any more hears a steam train screech to a stop outside his house on Christmas Eve. What follows is a wild ride to the North Pole, a hot chocolate song, and a sleigh bell that only believers can hear. Beautiful to look at on a big screen.','Make the Snowy Hot Chocolate from door 1, turn off the lights, and give everyone a “ticket” (a scrap of paper) to punch at the door.')},
-4:{kind:'Jokes',title:'Cracker Jokes',html:jokes([['What do you call a snowman with a six-pack?','An abdominal snowman.'],['Why did the gingerbread man go to the doctor?','He was feeling crumby.'],['What do elves learn at school?','The elf-abet.'],['What do you get if you cross a bell with a skunk?','Jingle smells!'],['Why is Santa so good at karate?','He has a black belt.'],['What’s a reindeer’s favourite game?','Stable tennis.']])},
-5:{kind:'Fun facts',title:'Five Things You Didn’t Know',html:facts([['tree','Before Christmas lights, people put real lit candles on their trees. Families kept buckets of water close by, just in case!'],['candy','Candy canes were plain white for about 200 years. The red stripes only became popular in the early 1900s.'],['reindeer','Reindeer have eyes that change colour with the seasons: golden in summer and deep blue in winter, to help them see in the long Arctic nights.'],['stocking','Hanging stockings comes from an old story about Saint Nicholas dropping gold coins down a chimney, which landed in stockings drying by the fire.'],['snowflake','No two snowflakes are exactly alike, but almost every one has six sides.']])},
-6:{kind:'Recipe',title:'Gingerbread Villagers',html:recipe('gingerbread','Bake a whole village of gingerbread people, then decorate one to look like each person in the family. (And maybe the dog.)','Makes about 20 cookies',
+4:{kind:'Jokes',title:'Cracker Jokes',html:jokes([['What do you call a snowman with a six-pack?','An abdominal snowman.'],['Why did the gingerbread man go to the doctor?','He was feeling crumby.'],['What do elves learn at school?','The elf-abet.'],['What do you get if you cross a bell with a skunk?','Jingle smells!'],['Why is Santa so good at karate?','He has a black belt.'],['What’s a reindeer’s favourite game?','Stable tennis.'],['What do you call a train full of toffee?','A chew-chew train.']])},
+5:{kind:'Fun facts',title:'Five Things You Didn’t Know',html:facts([['tree','Before Christmas lights, people put real lit candles on their trees. Families kept buckets of water close by, just in case!'],['candy','Candy canes were plain white for about 200 years. The red stripes only became popular in the early 1900s.'],['reindeer','Reindeer have eyes that change colour with the seasons: golden in summer and deep blue in winter, to help them see in the long Arctic nights.'],['stocking','Hanging stockings comes from an old story about Saint Nicholas dropping gold coins down a chimney, which landed in stockings drying by the fire.'],['snowflake','No two snowflakes are exactly alike, but almost every one has six sides.']])+`<h4>Tonight: write to Santa</h4><p>Today’s game is all about Santa’s mail, so write him a real letter! Address it to <b>Santa Claus, North Pole, H0H 0H0, Canada</b>. No stamp is needed, and Canada Post helps Santa write back. Put your own return address on it, and mail it early in December so his reply arrives before Christmas.</p>`},
+6:{kind:'Recipe',title:'Gingerbread Villagers',html:recipe('gingerbread','Bake a whole village of gingerbread people, then decorate one to look like each person in the family. (And Willow, and maybe Fiero.)','Makes about 20 cookies',
  ['3 cups flour','1 tablespoon ground ginger','1 teaspoon cinnamon','¼ teaspoon cloves','1 teaspoon baking soda','¼ teaspoon salt','¾ cup soft butter','¾ cup brown sugar','1 egg','½ cup molasses','Icing and sweets to decorate'],
  ['Mix the flour, spices, baking soda and salt in a bowl.','In a big bowl, beat the butter and sugar until fluffy, then beat in the egg and molasses.','Stir the dry mix into the wet mix until it makes a dough. Wrap it and chill for an hour.','Roll it out on a floured counter to about the thickness of a coin, and cut out your people.','Bake at 350°F (175°C) for 8 to 10 minutes. Let them cool completely.','Decorate! Give each one a face, a scarf, buttons, or a very silly hairstyle.'],
  'Chilling the dough really matters: warm dough spreads and your people get very wide.')},
-7:{kind:'Movie night',title:'Home Alone',html:movie('stocking','1990','Rated PG','Eight-year-old Kevin is accidentally left behind when his huge family flies to Paris for Christmas. When two bumbling burglars target the house, he turns it into the world’s most ridiculous obstacle course. Paint cans on ropes. Marbles. A blowtorch. Every age laughs at this one.','Make a big bowl of popcorn and give a point to whoever spots the most booby traps before they go off.')},
+7:{kind:'Movie night',title:'Home Alone',html:movie('stocking','1990','Rated PG','Eight-year-old Kevin is accidentally left behind when his huge family flies to Paris for Christmas. When two bumbling burglars target the house, he turns it into the world’s most ridiculous obstacle course. Paint cans on ropes. Marbles. A blowtorch. Every age laughs at this one. (Yes, the kid is called Kevin. Dad, any comments?)','Make a big bowl of popcorn and give a point to whoever spots the most booby traps before they go off.')},
 8:{kind:'Carol',title:'Deck the Halls',html:carol('holly','The tune is a very old Welsh song, and these English words were written in 1862. The “fa la la” parts are the best bit, so sing them as loudly as you like.',
  [`Deck the halls with boughs of holly,
 Fa la la la la, la la la la!
@@ -182,13 +182,13 @@ Fa la la, la la la, la la la!
 While I tell of Yuletide treasure,
 Fa la la la la, la la la la!`])},
 9:{kind:'Jokes',title:'Snowman Giggles',html:jokes([['What do snowmen eat for breakfast?','Frosted Flakes.'],['How do snowmen get around?','They ride an icicle.'],['What do you call a snowman in July?','A puddle.'],['Where do snowmen keep their money?','In a snow bank.'],['What did one snowman say to the other?','“Do you smell carrots?”'],['Why was the snowman looking through the carrots?','He was picking his nose.']])},
-10:{kind:'Fun facts',title:'Around the World',html:facts([['star','In Ukraine, a lot of people hide a little spider ornament in their Christmas tree. Finding a spiderweb on Christmas morning is said to bring good luck.'],['cookie','In the UK, children leave mince pies out for Father Christmas, and often a carrot for the reindeer.'],['gift','In Iceland there’s a tradition called the “Christmas book flood”: people give each other books on Christmas Eve and spend the night reading.'],['candle','In Sweden, on December 13th, the oldest girl in a family may wear a crown of candles and bring breakfast to everyone for St. Lucia’s Day.'],['mitten','In Japan, a very popular Christmas Eve dinner is fried chicken. People order it weeks in advance!']])},
-11:{kind:'Recipe',title:'Snowflake Sugar Cookies',html:recipe('cookie','Soft, buttery cookies that are perfect for icing. Cut them into stars, trees and snowflakes.','Makes about 24 cookies',
+10:{kind:'Fun facts',title:'Around the World',html:facts([['star','In Ukraine, a lot of people hide a little spider ornament in their Christmas tree. Finding a spiderweb on Christmas morning is said to bring good luck.'],['cookie','In the UK, children leave mince pies out for Father Christmas, and often a carrot for the reindeer.'],['gift','In Iceland there’s a tradition called the “Christmas book flood”: people give each other books on Christmas Eve and spend the night reading.'],['candle','In Sweden, on December 13th, the oldest girl in a family may wear a crown of candles and bring breakfast to everyone for St. Lucia’s Day.'],['mitten','In Japan, a very popular Christmas Eve dinner is fried chicken. People order it weeks in advance!'],['stocking','In France, children leave their shoes by the fireplace on Christmas Eve, hoping Père Noël will fill them with treats.']])},
+11:{kind:'Recipe',title:'Snowflake Sugar Cookies',html:recipe('cookie','Soft, buttery cookies that are perfect for icing. Cut them into stars, trees and snowflakes. Buddy the elf would approve: sugar is one of his four main food groups (along with candy, candy canes and syrup).','Makes about 24 cookies',
  ['2¾ cups flour','1 teaspoon baking powder','½ teaspoon salt','1 cup soft butter','1 cup sugar','1 egg','1 teaspoon vanilla','Icing: 2 cups icing sugar, 3 tablespoons milk, food colouring, sprinkles'],
  ['Mix the flour, baking powder and salt.','Beat the butter and sugar until pale and fluffy, then beat in the egg and vanilla.','Mix in the dry ingredients. Chill the dough for 30 minutes.','Roll out and cut into shapes. Bake at 350°F (175°C) for 8 to 9 minutes, until just golden at the edges.','Stir the icing sugar and milk into a thick icing, colour it, and decorate the cooled cookies.'],
  'Put the icing in a zip bag and snip off a tiny corner for easy piping.')},
 12:{kind:'Movie night',title:'Elf',html:movie('hat','2003','Rated PG','Buddy was raised by elves at the North Pole and has no idea he’s actually a very tall human. He heads to New York to find his real dad, wearing tights and eating spaghetti with maple syrup. It’s silly in the best way.','Serve “Buddy’s breakfast spaghetti”: a little pasta with maple syrup and sprinkles. Bonus points if anyone actually eats it.')},
-13:{kind:'Carol',title:'We Wish You a Merry Christmas',html:carol('cookie','This one comes from the West Country of England and is hundreds of years old. Carollers used to sing it at the door, hoping for a treat, which is why they ask for figgy pudding!',
+13:{kind:'Carol',title:'We Wish You a Merry Christmas',html:carol('cookie','This one comes from the West Country of England and is a very old song. Carollers used to sing it at the door, hoping for a treat, which is why they ask for figgy pudding!',
  [`We wish you a merry Christmas,
 We wish you a merry Christmas,
 We wish you a merry Christmas
@@ -233,9 +233,10 @@ Thou tree most fair and lovely!`])},
 20:{kind:'Fun facts',title:'Wintery Wonders',html:facts([['snowman','The biggest snowman ever built was over 37 metres tall, taller than a ten-storey building. It was made in Maine in 2008, and her name was Olympia.'],['snowflake','Snow isn’t really white. Snowflakes are clear ice, but they bounce light around so much that they look white.'],['mitten','Mittens keep your hands warmer than gloves, because your fingers share their heat with each other.'],['holly','Holly and ivy were used to decorate homes in winter long before Christmas, because they stay green when everything else is bare.'],['cocoa','Marshmallows were first made from the root of a plant called the marsh mallow, which grows in, yes, marshes.']])},
 21:{kind:'Recipe',title:'Candy Cane Bark',html:recipe('candy','Two layers of chocolate with crushed candy canes on top. It looks like a snowy rooftop and only takes a few minutes of work.','Makes one tray',
  ['1½ cups dark or milk chocolate','1½ cups white chocolate','5 candy canes (or 15 small peppermints)','A few drops of peppermint extract (optional)'],
- ['Line a tray with baking paper.','Put the candy canes in a zip bag and bash them with a rolling pin. (This is the best job.)','Melt the dark chocolate and spread it over the tray. Chill for 10 minutes.','Melt the white chocolate, stir in the peppermint, and spread it on top.','Scatter the crushed candy canes all over and press them in gently.','Chill until hard, then snap into pieces.'])},
+ ['Line a tray with baking paper.','Put the candy canes in a zip bag and bash them with a rolling pin. (This is the best job.)','Melt the dark chocolate and spread it over the tray. Chill for 10 minutes.','Melt the white chocolate, stir in the peppermint, and spread it on top.','Scatter the crushed candy canes all over and press them in gently.','Chill until hard, then snap into pieces.'],
+ 'Melt chocolate slowly in short bursts and stir often. If it gets too hot it turns thick and grainy.')},
 22:{kind:'Movie night',title:'Arthur Christmas',html:movie('gift','2011','Rated PG','Santa’s high-tech operation runs like a military mission, until one present gets missed. Santa’s clumsy, Christmas-loving son Arthur sets off with his grandpa and a very old sleigh to deliver it before morning. Fast, funny and heart-warming.','Wrap one tiny present before the movie starts and see if anyone can guess what’s inside by the end.')},
-23:{kind:'Carol',title:'Silent Night',html:carol('candle','First sung on Christmas Eve in 1818, in a little church in Austria, with just a guitar because the organ was broken. These English words are from 1859. Try singing it by candlelight (or phone light).',
+23:{kind:'Carol',title:'Silent Night',html:carol('candle','First sung on Christmas Eve in 1818, in a little church in Austria, with just a guitar. The story goes that the church organ was broken. These English words are from 1859. Try singing it by candlelight (or phone light).',
  [`Silent night, holy night!
 All is calm, all is bright.
 Round yon virgin mother and child,
@@ -272,6 +273,34 @@ And he whistled, and shouted, and called them by name:</p>
 On, Comet! on, Cupid! on, Donner and Blitzen!
 To the top of the porch! to the top of the wall!
 Now dash away! dash away! dash away all!”</p>
+<p class="verse">As dry leaves that before the wild hurricane fly,
+When they meet with an obstacle, mount to the sky;
+So up to the house-top the coursers they flew,
+With the sleigh full of toys, and St. Nicholas too.</p>
+<p class="verse">And then, in a twinkling, I heard on the roof
+The prancing and pawing of each little hoof.
+As I drew in my head, and was turning around,
+Down the chimney St. Nicholas came with a bound.</p>
+<p class="verse">He was dressed all in fur, from his head to his foot,
+And his clothes were all tarnished with ashes and soot;
+A bundle of toys he had flung on his back,
+And he looked like a peddler just opening his pack.</p>
+<p class="verse">His eyes, how they twinkled! his dimples, how merry!
+His cheeks were like roses, his nose like a cherry!
+His droll little mouth was drawn up like a bow,
+And the beard of his chin was as white as the snow;</p>
+<p class="verse">The stump of a pipe he held tight in his teeth,
+And the smoke, it encircled his head like a wreath;
+He had a broad face and a little round belly,
+That shook when he laughed, like a bowlful of jelly.</p>
+<p class="verse">He was chubby and plump, a right jolly old elf,
+And I laughed when I saw him, in spite of myself;
+A wink of his eye and a twist of his head
+Soon gave me to know I had nothing to dread;</p>
+<p class="verse">He spoke not a word, but went straight to his work,
+And filled all the stockings; then turned with a jerk,
+And laying his finger aside of his nose,
+And giving a nod, up the chimney he rose;</p>
 <p class="verse">He sprang to his sleigh, to his team gave a whistle,
 And away they all flew like the down of a thistle.
 But I heard him exclaim, ere he drove out of sight,
@@ -303,3 +332,5 @@ window.GKIT={rnd,pick,shuffle,el,sfx,pic,cover,star5};
 
 /* Loader for chapters.js (movie chapters: new door order, chapter title cards, chapter labels). Runs after the page's other game files. */
 (function(){const go=()=>{if(window.__chaptersLoad)return;window.__chaptersLoad=1;const s=document.createElement('script');s.src='chapters.js';s.charset='utf-8';document.head.append(s)};if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()})();
+/* Loader for sound.js (music, title-card stings, sound button) and sfxbank.js (sound effect files in sfx/). */
+(function(){const go=()=>{if(window.__soundLoad)return;window.__soundLoad=1;['sound.js','sfxbank.js'].forEach(f=>{const s=document.createElement('script');s.src=f;s.charset='utf-8';document.head.append(s)})};if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()})();

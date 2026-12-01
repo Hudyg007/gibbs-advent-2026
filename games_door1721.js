@@ -94,10 +94,10 @@ GAMES[17]={title:'Decorate the Tree',type:'Creative',icon:'tree',startLabel:'Sta
   function hang(x,y,fromX,fromY){const k=KINDS[sel],g=G();
     if(k.k==='undo'){if(decos.length){decos.pop();sfx.tick();say('Oops, back in the box!',1.6)}return}
     if(k.k==='go'){reveal();return}
-    if(k.k==='star'){decos=decos.filter(d=>d.k!=='star');decos.push({k:'star',x:g.cx,y:g.top+6,t:0,fx:fromX,fy:fromY,ph:R()*6});sfx.win();say('A star on top! Perfect!');fx.add(g.cx,g.top,'★','#ffe68a');shake=.3;turn();return}
-    if(!onTree(x,y)){say(pick(['Try on the branches!','Pop it on the tree!','Not on the wall, silly!']),1.8);sfx.bad();return}
-    if(k.k==='lights'||k.k==='tinsel'){const hw=firHalf(g,y)*.98;decos.push({k:k.k,x:g.cx,y,hw,t:0,ph:R()*6,fx:fromX,fy:fromY});sfx.note(k.k==='lights'?988:740,.5);say(k.k==='lights'?pick(['Ooh, lights!','Twinkly!','Wait till they’re on!']):pick(['Shiny tinsel!','So sparkly!']));turn();return}
-    decos.push({k:k.k,c:k.c,x,y,t:0,ph:R()*6,fx:fromX,fy:fromY,s:rnd(.92,1.08)});sfx.pop();
+    if(k.k==='star'){decos=decos.filter(d=>d.k!=='star');decos.push({k:'star',x:g.cx,y:g.top+6,t:0,fx:fromX,fy:fromY,ph:R()*6});if(!(window.SFXB&&SFXB.play('12C')))sfx.win();say('A star on top! Perfect!');fx.add(g.cx,g.top,'★','#ffe68a');shake=.3;turn();return}
+    if(!onTree(x,y)){say(pick(['Try on the branches!','Pop it on the tree!','Not on the wall, silly!']),1.8);if(!(window.SFXB&&SFXB.play('12D')))sfx.bad();return}
+    if(k.k==='lights'||k.k==='tinsel'){const hw=firHalf(g,y)*.98;decos.push({k:k.k,x:g.cx,y,hw,t:0,ph:R()*6,fx:fromX,fy:fromY});if(!(window.SFXB&&SFXB.play('12B')))sfx.note(k.k==='lights'?988:740,.5);say(k.k==='lights'?pick(['Ooh, lights!','Twinkly!','Wait till they’re on!']):pick(['Shiny tinsel!','So sparkly!']));turn();return}
+    decos.push({k:k.k,c:k.c,x,y,t:0,ph:R()*6,fx:fromX,fy:fromY,s:rnd(.92,1.08)});if(!(window.SFXB&&SFXB.play('12A',1,.92+Math.random()*.16)))sfx.pop();
     if(R()<.45)say(pick(['Lovely!','Ooh, nice one!','Beautiful!','Higher! Lower! Just right!','That’s my favourite!','Tweet tweet!']),1.8);turn()}
   function turn(){turnCount++;if(turnCount%3===0&&state==='play')setTimeout(()=>say('Next decorator’s turn!',2.2),700)}
   function reveal(){if(state!=='play')return;const g=G();
@@ -266,7 +266,7 @@ GAMES[17]={title:'Decorate the Tree',type:'Creative',icon:'tree',startLabel:'Sta
       ctx.save();ctx.globalCompositeOperation='lighter';const tg2=ctx.createRadialGradient(g.cx,gcy,0,g.cx,gcy,g.W*.6);tg2.addColorStop(0,`rgba(255,170,80,${.22*glow})`);tg2.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=tg2;ctx.fillRect(g.cx-g.W*.6,gcy-g.W*.6,g.W*1.2,g.W*1.2);ctx.restore();
       drawDecos(T,litF);if(rt>3.1)glints(T);presents(clamp((rt-2.6)/.8,0,1));windowW(T);drawRobin(T);ctx.restore()}
     else{ctx.save();ctx.translate(L.ox,L.oy);ctx.scale(L.u,L.u);drawRobin(T);ctx.restore()}
-    if(state==='reveal'&&rt>3.1&&!revealDone){revealDone=true;sfx.win();say('Ooooooh! It’s magical!',3.5);for(let i=0;i<6;i++)fx.add(L.ox+(g.cx+rnd(-g.W*.3,g.W*.3))*L.u,L.oy+(g.top+rnd(0,g.H*.7))*L.u,'','#ffe68a')}
+    if(state==='reveal'&&rt>3.1&&!revealDone){revealDone=true;if(!(window.SFXB&&SFXB.play('12E')))sfx.win();say('Ooooooh! It’s magical!',3.5);for(let i=0;i<6;i++)fx.add(L.ox+(g.cx+rnd(-g.W*.3,g.W*.3))*L.u,L.oy+(g.top+rnd(0,g.H*.7))*L.u,'','#ffe68a')}
     if(state==='reveal'&&rt>4.6){state='lit'}
     ctx.save();ctx.translate(L.ox,L.oy);ctx.scale(L.u,L.u);
     if(state==='play')palette(T);
@@ -309,9 +309,9 @@ GAMES[21]={title:'Stocking Slingshot',type:'Aim',icon:'stocking',startLabel:'Sta
   function audioKickSafe(){try{typeof audio==='function'&&audio()}catch(e){}}
   const vel=()=>{const sp=lerp(420,L.tall?1260:1180,aimP);return[Math.cos(aimA)*sp,Math.sin(aimA)*sp]};
   function fire(){if(proj||state!=='go'||shot>=SHOTS)return;const [sx,sy]=sl(),[vx,vy]=vel();proj={x:sx,y:sy-10,vx,vy,rot:0,vr:rnd(-6,6),c:pick(WRAP),t:0,dead:false};shot++;
-    T2(330,0,.12,.05,'triangle');T2(660,.03,.15,.04,'triangle');noise(.15,.06,'highpass',1800);keyAim=false}
+    if(!(window.SFXB&&SFXB.play('18A'))){T2(330,0,.12,.05,'triangle');T2(660,.03,.15,.04,'triangle');noise(.15,.06,'highpass',1800);}keyAim=false}
   const WRAP=[['#c62f3a','#ffd23f'],['#2f6fd0','#fff'],['#2c9257','#e3b04a'],['#8a4fc8','#ffd23f'],['#e3a72f','#c62f3a']];
-  function scoreIt(s,o,dist){const sw=dist<o.r*.38;const p=sw?3:1;pts+=p;s.fill++;s.wob=1;if(sw){swishes++;flash=.35;banner('SWISH!',1.2);[784,988,1318,1568].forEach((f,i)=>T2(f,i*.06,.4,.06,'triangle'));noise(.25,.05,'highpass',3000)}else{sfx.good();banner(pick(['In it!','Got one!','Nice!']),1)}
+  function scoreIt(s,o,dist){const sw=dist<o.r*.38;const p=sw?3:1;pts+=p;s.fill++;s.wob=1;if(sw){swishes++;flash=.35;banner('SWISH!',1.2);if(!(window.SFXB&&SFXB.play('18C'))){[784,988,1318,1568].forEach((f,i)=>T2(f,i*.06,.4,.06,'triangle'));noise(.25,.05,'highpass',3000)}}else{if(!(window.SFXB&&SFXB.play('18B')))sfx.good();banner(pick(['In it!','Got one!','Nice!']),1)}
     fx.add(L.ox+o.x*L.u,L.oy+(o.y-20)*L.u,sw?'+3':'+1',sw?'#ffe68a':'#fff3c4');landed.push({s,c:proj.c,dx:rnd(-6,6),rot:rnd(-.4,.4)});if(cat.state==='sleep'&&R()<.3)catSay('…mm?',1.2)}
   function nextTurn(){if(shot>=SHOTS){state='end';endT=0;return}if(shot===3)banner('The stockings are swinging!',1.8);else if(shot===6){banner('Uh oh, Ginger’s awake!',1.8);wakeCat()}else banner(pick(['Next person’s turn!','Pass it on!','Your go!']),1.3);
     stock.forEach(s=>s.amp=swingAmp())}
@@ -319,14 +319,14 @@ GAMES[21]={title:'Stocking Slingshot',type:'Aim',icon:'stocking',startLabel:'Sta
   /* physics step */
   function step(dt){const g=G();if(!proj)return;const p=proj;p.py=p.y;p.t+=dt;p.vy+=GRAV*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
     // the cat on the mantel shelf
-    const cx=g.fx-40+(g.fw+80)*cat.x,cy=g.mant-26;if(!p.bonked&&Math.hypot(p.x-cx,p.y-cy)<34){p.bonked=true;p.vx=-p.vx*.5+rnd(-80,80);p.vy=Math.abs(p.vy)*.2-120;cat.bonk=1;catSay(pick(['MROW!','Hey!','Hiss!']),1.6);T2(523,0,.1,.05,'square');T2(392,.08,.2,.05,'square');if(cat.state==='sleep')wakeCat()}
+    const cx=g.fx-40+(g.fw+80)*cat.x,cy=g.mant-26;if(!p.bonked&&Math.hypot(p.x-cx,p.y-cy)<34){p.bonked=true;p.vx=-p.vx*.5+rnd(-80,80);p.vy=Math.abs(p.vy)*.2-120;cat.bonk=1;catSay(pick(['MROW!','Hey!','Hiss!']),1.6);if(!(window.SFXB&&SFXB.play('18D'))){T2(523,0,.1,.05,'square');T2(392,.08,.2,.05,'square');}if(cat.state==='sleep')wakeCat()}
     // stockings
     if(!p.bonked&&p.vy>0)for(const s of stock){const o=opening(s,T);const dx=p.x-o.x;if(p.py<o.y&&p.y>=o.y&&Math.abs(dx)<o.r){scoreIt(s,o,Math.abs(dx));p.dead=true;break}
       // bounce off the stocking body
-      const bx=o.x,byTop=o.y+6;if(p.y>byTop&&p.y<byTop+g.sh*.8&&Math.abs(p.x-bx)<g.sw*.45){p.vx=(p.x<bx?-1:1)*Math.abs(p.vx)*.4+(p.x<bx?-60:60);p.vy*=.3;s.wob=.6;p.bonked=true;noise(.12,.05,'lowpass',600);banner(pick(['Bonk!','So close!','Off the side!']),1);break}}
+      const bx=o.x,byTop=o.y+6;if(p.y>byTop&&p.y<byTop+g.sh*.8&&Math.abs(p.x-bx)<g.sw*.45){p.vx=(p.x<bx?-1:1)*Math.abs(p.vx)*.4+(p.x<bx?-60:60);p.vy*=.3;s.wob=.6;p.bonked=true;if(!(window.SFXB&&SFXB.play('18E')))noise(.12,.05,'lowpass',600);banner(pick(['Bonk!','So close!','Off the side!']),1);break}}
     if(p.dead){proj=null;nextTurn();return}
     // floor / off screen
-    const landY=Math.max(g.floor+20,g.sling[1]-30);if((p.vy>0&&p.y>landY)||p.x<-120||p.x>L.W+120||p.y>L.H+80){if(p.y>landY-30&&p.x>0&&p.x<L.W)debris.push({x:p.x,y:landY-12,c:p.c,rot:p.rot,t:0});noise(.2,.08,'lowpass',300);if(!p.bonked)banner(pick(['Missed!','Whoops!','Try again!']),1);proj=null;nextTurn()}}
+    const landY=Math.max(g.floor+20,g.sling[1]-30);if((p.vy>0&&p.y>landY)||p.x<-120||p.x>L.W+120||p.y>L.H+80){if(p.y>landY-30&&p.x>0&&p.x<L.W)debris.push({x:p.x,y:landY-12,c:p.c,rot:p.rot,t:0});if(!(window.SFXB&&SFXB.play('18F')))noise(.2,.08,'lowpass',300);if(!p.bonked)banner(pick(['Missed!','Whoops!','Try again!']),1);proj=null;nextTurn()}}
   /* painters */
   function room(t){const w=C.w,h=C.h,g=G(),u=L.u,fy=L.oy+g.floor*u;
     const wg=ctx.createLinearGradient(0,0,0,fy);wg.addColorStop(0,'#1f3d33');wg.addColorStop(1,'#2c5444');ctx.fillStyle=wg;ctx.fillRect(0,0,w,fy);

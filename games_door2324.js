@@ -189,7 +189,7 @@ const G23={title:'Wobbly Sleigh',type:'Balance',icon:'gift',startLabel:'Hold on 
   const toW=(lx,ly)=>{const c=Math.cos(rot),s=Math.sin(rot);return[(lx*c-ly*s)/100,hgt(d)+hy-(lx*s+ly*c)/100]};
   /* controls */
   const dir=()=>{let t=0;ptrs.forEach(v=>t+=v);return clamp(keyR-keyL+t,-1,1)};
-  const tryCatch=()=>{if(!air||air.caught||state!=='go')return false;air.caught=true;back={b:air.b,t:0,x0:air.x,h0:air.h};air=null;netA=1;saved++;msg=null;score+=15;fx.add(SX(d+back.x0),SY(back.h0),'Saved! +15','#bff5c6');sfx.good();jingle();slow=1;return true};
+  const tryCatch=()=>{if(!air||air.caught||state!=='go')return false;air.caught=true;back={b:air.b,t:0,x0:air.x,h0:air.h};air=null;netA=1;saved++;msg=null;score+=15;fx.add(SX(d+back.x0),SY(back.h0),'Saved! +15','#bff5c6');if(!(window.SFXB&&SFXB.play('20A'))){sfx.good();jingle();}slow=1;return true};
   api.key((e,down)=>{const k=e.key;if(k==='ArrowLeft'){keyL=down?1:0;return true}if(k==='ArrowRight'){keyR=down?1:0;return true}
    if(down&&(k===' '||k==='Enter'||k==='ArrowUp'||k==='ArrowDown')){tryCatch();return true}return false});
   const cv=C.c;cv.style.touchAction='none';
@@ -200,8 +200,8 @@ const G23={title:'Wobbly Sleigh',type:'Balance',icon:'gift',startLabel:'Hold on 
   let sx=0,gy=0;const SX=x=>sx+(x-d)*S,SY=h=>gy-(h-camH)*S;
   const seedAt=(k,salt)=>{const r=seeded(((k*7919+salt*104729)%2147483646+2147483646)%2147483646+1);r();return r};
   const tumble=()=>{const g=geo(),b=stack.pop(),top=g.list[g.list.length-1];const [x,h]=toW(top.x,top.y);const sgn=Math.sign(L+rot)||1;
-   air={b,x,h,vx:sgn*1.5-.4,vh:2.6,r:top.a,vr:sgn*2.4,t:0};L=sgn*.16;Lv=0;tumbleCool=.8;sfx.bad()};
-  const bump=(k)=>{hyV=2.4;Lv-=k;shake=.25;jingle(.03);sfx.tick();for(let i=0;i<7;i++)puffs.push({x:d+rnd(-1.5,1.5),h:hgt(d),vx:rnd(-1.5,1),vh:rnd(.5,2),t:0,s:rnd(.07,.14)})};
+   air={b,x,h,vx:sgn*1.5-.4,vh:2.6,r:top.a,vr:sgn*2.4,t:0};L=sgn*.16;Lv=0;tumbleCool=.8;if(!(window.SFXB&&SFXB.play('20C')))sfx.bad()};
+  const bump=(k)=>{hyV=2.4;Lv-=k;shake=.25;if(!(window.SFXB&&SFXB.play('20B'))){jingle(.03);sfx.tick();}for(let i=0;i<7;i++)puffs.push({x:d+rnd(-1.5,1.5),h:hgt(d),vx:rnd(-1.5,1),vh:rnd(.5,2),t:0,s:rnd(.07,.14)})};
   const endGame=(crash)=>{if(over)return;over=true;const n=stack.length;
    let stars,ttl,txt;if(crash){stars=run/DUR>.4?1:0;ttl='The tower toppled!';txt=`The presents went flying ${Math.round(run/DUR*100)}% of the way home. You saved <b>${saved}</b> with the net and scored <b>${Math.round(score)}</b>. Have another go!`}
    else{stars=hearts>=2?3:2;ttl='Home by sunrise!';txt=`Santa made it home with <b>${n}</b> present${n===1?'':'s'} still stacked on the sleigh. ${saved?`The elf’s net saved <b>${saved}</b>. `:''}Final score <b>${Math.round(score)}</b>.`}
@@ -248,7 +248,7 @@ const G23={title:'Wobbly Sleigh',type:'Balance',icon:'gift',startLabel:'Hold on 
    for(let i=flying.length-1;i>=0;i--){const f=flying[i];f.vh-=7*dt;f.x+=f.vx*dt;f.h+=f.vh*dt;f.r+=f.vr*dt;const gh=hgt(d+f.x);if(f.h-f.b.h/2<=gh){lost.push({b:f.b,x:d+f.x,r:f.r});flying.splice(i,1)}}
    for(let i=chutes.length-1;i>=0;i--){const c=chutes[i];c.ph+=dt;const g=geo();const [tx,th]=toW(g.tx,g.ty);
     c.h-=dt*(.95+.4*p);c.x+=(tx-c.x)*Math.min(1,dt*(.9+.5*p))+Math.sin(c.ph*1.6)*dt*.5;
-    if(state==='go'&&!back&&c.h-c.b.h/2<=th+.05&&Math.abs(c.x-tx)<.9){chutes.splice(i,1);c.b.sq=1;stack.push(c.b);Lv+=rnd(-.35,.35)+(c.x-tx)*.6;score+=c.b.gold?40:10;fx.add(SX(d+c.x),SY(th)-u*3,c.b.gold?'Golden! +40':'+10',c.b.gold?'#ffe08a':'#fff3c4');sfx.pop();
+    if(state==='go'&&!back&&c.h-c.b.h/2<=th+.05&&Math.abs(c.x-tx)<.9){chutes.splice(i,1);c.b.sq=1;stack.push(c.b);Lv+=rnd(-.35,.35)+(c.x-tx)*.6;score+=c.b.gold?40:10;fx.add(SX(d+c.x),SY(th)-u*3,c.b.gold?'Golden! +40':'+10',c.b.gold?'#ffe08a':'#fff3c4');if(!(window.SFXB&&SFXB.play('20D')))sfx.pop();
      canopies.push({x:c.x,h:c.h+1,t:0,vx:-1.2});continue}
     if(c.h<hgt(d+c.x)-1)chutes.splice(i,1)}
    for(let i=canopies.length-1;i>=0;i--){const q=canopies[i];q.t+=dt;q.h+=dt*1.4;q.x+=q.vx*dt-v*dt;if(q.t>3)canopies.splice(i,1)}
@@ -442,7 +442,7 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
   for(let i=0;i<6;i++)addBuilding();
   /* controls */
   const drop=()=>{if(state==='party'){if(partyT>2.5)finish();return}if(state!=='go'||cool>0||sackN<=0)return;cool=.32;sackN--;
-   const p=dropPoint();drops.push({x:p[0],y:p[1],vx:v,vy:.6,r:0,vr:rnd(-2,2),wrap:pick(WR),t:0,state:'fall'});sfx.tick()};
+   const p=dropPoint();drops.push({x:p[0],y:p[1],vx:v,vy:.6,r:0,vr:rnd(-2,2),wrap:pick(WR),t:0,state:'fall'});if(!(window.SFXB&&SFXB.play('24A',1,.92+Math.random()*.16)))sfx.tick()};
   api.key((e,down)=>{if(!down)return false;if(e.key===' '||e.key==='Enter'||e.key==='ArrowDown'){drop();return true}return false});
   api.on(C.c,'pointerdown',e=>{e.preventDefault();drop()});C.c.style.touchAction='none';
   // sleigh drop point in world units (x along the street, y = height above the ground)
@@ -478,12 +478,12 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
      for(const b of B){if(p.x<b.x-.5||p.x>b.x+b.w+.5)continue;
       for(const c of b.chim){const cx=b.x+c.dx;if(py>=c.top+.2&&p.y<=c.top+.2){const off=Math.abs(p.x-cx);
         if(off<.36){if(c.kind==='target'&&!b.delivered){b.delivered=true;delivered++;combo++;best=Math.max(best,combo);const perfect=off<.14;const pts=100+(perfect?50:0)+Math.min(4,combo-1)*25;score+=pts;
-           fx.add(SXw(cx),SYw(c.top)-Z*.6,perfect?`Perfect! +${pts}`:`+${pts}`,perfect?'#ffe27a':'#fff3c4');sfx.good();jingle(.03);
+           fx.add(SXw(cx),SYw(c.top)-Z*.6,perfect?`Perfect! +${pts}`:`+${pts}`,perfect?'#ffe27a':'#fff3c4');if(!(window.SFXB&&SFXB.play('24B'))){sfx.good();jingle(.03);}
            for(let k=0;k<16;k++)bits.push({x:cx,y:c.top+.1,vx:rnd(-1.6,1.6),vy:rnd(1.5,4),t:0,col:pick(['#ffe27a','#ff8a7a','#bff5c6','#ffffff'])});
            if(combo>=3&&combo%3===0)msg={s:pick(['Ho ho ho!','Brilliant!','On a roll!','Wonderful!']),t:0};drops.splice(i,1);done=true}
-         else{p.state='bounce';p.vy=3.2;p.vx=rnd(-1.5,1.5);combo=0;fx.add(SXw(cx),SYw(c.top)-Z*.6,c.kind==='smoke'?'Too hot!':'Oops!','#ffb0a0');sfx.bad();
+         else{p.state='bounce';p.vy=3.2;p.vx=rnd(-1.5,1.5);combo=0;fx.add(SXw(cx),SYw(c.top)-Z*.6,c.kind==='smoke'?'Too hot!':'Oops!','#ffb0a0');if(!(c.kind==='smoke'&&(window.SFXB&&SFXB.play('24C'))))sfx.bad();
            if(c.kind==='smoke')for(let k=0;k<8;k++)puffs.push({x:cx,y:c.top,vx:rnd(-.5,.5),vy:rnd(.8,1.6),t:0,s:rnd(.2,.4)});done=true}}
-        else if(off<.36+.25){p.state='bounce';p.vy=2.2;p.vx=(p.x<cx?-1:1)*2;combo=0;sfx.tick();done=true}}if(done)break}
+        else if(off<.36+.25){p.state='bounce';p.vy=2.2;p.vx=(p.x<cx?-1:1)*2;combo=0;if(!(window.SFXB&&SFXB.play('24D')))sfx.tick();done=true}}if(done)break}
       if(done)break;
       if(p.x>=b.x-.18&&p.x<=b.x+b.w+.18){const ry=roofAt(b,p.x-b.x);if(p.y-.2<=ry){p.state='slide';p.vy=0;p.vx=(p.x-b.x<b.w/2?-1:1)*1.2;p.ry=ry;combo=0;done=true;sfx.tick();break}}}
      if(!done&&p.y<.2){p.state='snow';combo=0;for(let k=0;k<6;k++)puffs.push({x:p.x,y:.2,vx:rnd(-.6,.6),vy:rnd(.4,1.2),t:0,s:rnd(.12,.22),snow:1})}}
@@ -543,7 +543,7 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
     for(let i=0;i<12;i++){const y=h*(.15+.065*i),len=w*.12,raw=((T*w*1.2+i*w*.41)%(w+len*2));const X=gust.dir>0?raw-len:w+len-raw;ctx.beginPath();ctx.moveTo(X,y);ctx.quadraticCurveTo(X+len*.5*gust.dir,y-u*1.4,X+len*gust.dir,y);ctx.stroke()}
     if(gust.t<0)text(ctx,gust.dir>0?'Wind →':'← Wind',gust.dir>0?u*16:w-u*16,h*.45,u*(4.2+.4*Math.sin(T*12)),'#bfe8ff')}
    // fireworks at home
-   if(state==='party'||state==='card'){partyT+=dt;if(R2()<dt*2.2){const cx=rnd(w*.12,w*.88),cy=rnd(h*.1,h*.42),col=pick(['#ff6a5a','#ffd25a','#7ad0ff','#bff5c6','#ff9ae0']);for(let k=0;k<36;k++){const a=k/36*6.283;works.push({x:cx,y:cy,vx:Math.cos(a)*rnd(.8,1.2)*u*14,vy:Math.sin(a)*rnd(.8,1.2)*u*14,t:0,col})}T2(rnd(180,260),0,.4,.04,'triangle')}
+   if(state==='party'||state==='card'){partyT+=dt;if(R2()<dt*2.2){window.SFXB&&SFXB.every('24E',.9,.7,.85+Math.random()*.3);const cx=rnd(w*.12,w*.88),cy=rnd(h*.1,h*.42),col=pick(['#ff6a5a','#ffd25a','#7ad0ff','#bff5c6','#ff9ae0']);for(let k=0;k<36;k++){const a=k/36*6.283;works.push({x:cx,y:cy,vx:Math.cos(a)*rnd(.8,1.2)*u*14,vy:Math.sin(a)*rnd(.8,1.2)*u*14,t:0,col})}T2(rnd(180,260),0,.4,.04,'triangle')}
     if(partyT>18)finish()}
    for(let i=works.length-1;i>=0;i--){const q=works[i];q.t+=dt;q.vy+=u*10*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.985;ctx.fillStyle=q.col;ctx.globalAlpha=Math.max(0,1-q.t/1.4);ctx.beginPath();ctx.arc(q.x,q.y,u*.45,0,6.283);ctx.fill();if(q.t>1.4)works.splice(i,1)}ctx.globalAlpha=1;
    if(state==='party'){{const k=Math.min(1,partyT/.8);if(w<h*.9){title(ctx,'Merry',w,h*.36,k);title(ctx,'Christmas!',w,h*.6,k)}else title(ctx,'Merry Christmas!',w,h*.5,k)}if(partyT>4){ctx.globalAlpha=.55+.45*Math.sin(T*4);text(ctx,'Tap to finish',w/2,(w<h*.9?h*.38:h*.25)+Math.min(w,h)*.12,Math.max(u,4.4)*3,'#fff3c4');ctx.globalAlpha=1}}
