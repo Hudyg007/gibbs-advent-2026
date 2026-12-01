@@ -1,0 +1,104 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Door preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Cinzel:wght@700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: the painting rendered as a 3D "living picture"; animated life drawn on top; glass controls in the corners */
+:root{
+  --night:#16264d; --ink:#2a1d14; --brass:#c99a3e; --brass-hi:#f5d98a; --plaque:#fbf3dc; --berry:#a8232f; --wood:#6b3f22; --wood-dk:#3d2213;
+  --glass:rgba(12,20,44,.6); --glass-line:rgba(255,255,255,.18); --gold:#f2c14e;
+  --tag:"IM Fell English SC","Georgia",serif; --numf:"Cinzel","Georgia",serif; --ui:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--night);color:#fff;font-family:var(--ui);overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{cursor:grab} #gl.drag{cursor:grabbing}
+#vstrip{position:fixed;left:0;top:0;width:5760px;height:1080px;transform-origin:0 0;will-change:transform;pointer-events:none;background:#1b2a4a}
+#vstrip video{position:absolute;top:0;width:1920px;height:1080px;display:block;object-fit:fill}
+#vstrip video:nth-child(1){left:0}#vstrip video:nth-child(2){left:1920px}#vstrip video:nth-child(3){left:3840px}
+body.video #gl{opacity:0} body.video #fx,body.video #snowNear{display:none}
+body.gameOn #vstrip{filter:blur(6px) brightness(.8)}
+#fx,#fxP,#snowNear{pointer-events:none}
+#snowNear{width:100%;height:100%}
+#tags{position:fixed;inset:0;pointer-events:none}
+.spot{position:absolute;left:0;top:0;width:var(--ts,40px);height:var(--ts,40px);margin:calc(var(--ts,40px)/-2) 0 0 calc(var(--ts,40px)/-2);border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:opacity .5s;will-change:transform}
+body.zoomed .spot{opacity:0;pointer-events:none}
+.spot .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0 0,var(--plaque) 55%,#e8d6ab 100%);
+  box-shadow:0 0 0 2px var(--brass),0 0 0 4px #6b4a1c,0 3px 8px rgba(0,0,0,.55);display:grid;place-items:center;transition:transform .25s}
+.spot .num{font-family:var(--numf);color:var(--berry);font-size:calc(var(--ts,40px)*.46);line-height:1;transform:translateY(1px)}
+.spot:hover .disc,.spot:focus-visible .disc{transform:scale(1.12)}
+.spot:focus-visible{outline:none}
+.spot:focus-visible .disc{box-shadow:0 0 0 2px var(--brass),0 0 0 4px #fff,0 3px 8px rgba(0,0,0,.55)}
+.spot.today::before{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(circle,rgba(255,226,140,.9) 0,rgba(255,200,90,.4) 45%,rgba(255,200,90,0) 70%);animation:glow 2s ease-in-out infinite}
+.spot.today .disc{box-shadow:0 0 0 2px var(--brass-hi),0 0 0 4px #8a5d16,0 0 18px 4px rgba(255,214,120,.8)}
+.spot.open .disc{background:radial-gradient(circle at 35% 30%,#fff3c4 0,#f2c75a 60%,#c9952c 100%)}
+.spot.open .num{color:#5a2a0c}
+.spot.shake .disc{animation:shake .4s}
+@keyframes glow{50%{opacity:.45;transform:scale(1.15)}}
+@keyframes shake{25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
+@keyframes breathe{50%{opacity:.55}}
+
+.panel{position:fixed;background:var(--glass-solid,rgba(14,22,44,.82));border:1px solid var(--glass-line);border-radius:14px;transition:opacity .5s}
+body.zoomed .panel{opacity:0;pointer-events:none}
+body.intro .panel,body.intro .spot{opacity:0;pointer-events:none}
+#introFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;color-scheme:dark}
+body.video #tod{display:none!important}
+#tod{right:max(16px,env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));padding:6px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+#tod button{font:500 13px/1 var(--ui);color:#fff;background:none;border:0;border-radius:999px;padding:8px 11px;cursor:pointer}
+#tod button[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+#tod button:focus-visible{outline:2px solid #fff}
+#hint{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:10px 16px;font-size:14px;text-align:center;width:max-content;max-width:calc(100vw - 32px)}
+
+#doorway{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;perspective:1100px}
+#doorway[hidden]{display:none!important}
+.frame{position:relative;width:min(64vw,42vh);aspect-ratio:.66;border-radius:48% 48% 6px 6px/30% 30% 6px 6px;
+  background:linear-gradient(#2a170c,#1c0f07);box-shadow:0 0 0 6px #7a5a3a,0 0 0 10px #3b2516,0 30px 60px rgba(0,0,0,.6),0 0 120px 40px rgba(255,190,90,.25);
+  transform:scale(.25) translateZ(-200px);opacity:0;transition:transform .7s cubic-bezier(.2,.8,.2,1.1),opacity .4s;pointer-events:auto}
+#doorway.show .frame{transform:none;opacity:1}
+.inside{position:absolute;inset:3.2%;border-radius:inherit;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#fff3cf 0,#ffd27a 40%,#e9973c 80%,#a85a1d 100%);display:grid;place-items:center;text-align:center;color:var(--ink);padding:12% 10% 8%}
+.inside .card{display:grid;gap:.6em;justify-items:center;opacity:0;transform:translateY(12px);transition:opacity .5s .5s,transform .5s .5s}
+#doorway.opened .inside .card{opacity:1;transform:none}
+#doorway.film .inside .card{opacity:0!important;transform:translateY(12px)!important;transition:none}
+/* while a game is open the village is frozen: blur it once instead of a live backdrop blur every frame */
+body.gameOn #game{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(8,14,32,.6)!important}
+body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:blur(6px) brightness(.8)}
+.card .eyebrow{font-size:clamp(12px,1.6vh,16px);letter-spacing:.14em;text-transform:uppercase;color:#7a3b12}
+.card h2{margin:0;font-family:var(--tag);font-weight:400;font-size:clamp(22px,3.6vh,40px);line-height:1.05;color:var(--berry);text-wrap:balance}
+.card p{margin:0;font-size:clamp(13px,1.8vh,18px)}
+.btn{font:600 clamp(14px,1.9vh,19px)/1 var(--ui);border:0;border-radius:999px;padding:.75em 1.4em;cursor:pointer;background:var(--berry);color:#fff;box-shadow:0 3px 0 #6d141c}
+.btn.ghost{background:rgba(255,255,255,.65);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.leaf{position:absolute;inset:3.2%;border-radius:inherit;transform-origin:left center;transition:transform 1.4s cubic-bezier(.5,0,.2,1);cursor:pointer;
+  background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,0) 8%,rgba(0,0,0,0) 92%,rgba(0,0,0,.3)),repeating-linear-gradient(90deg,var(--wood) 0 22%,var(--wood-dk) 22% 23%),linear-gradient(var(--wood),var(--wood-dk));
+  box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+.leaf:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#doorway.opened .leaf{transform:rotateY(-108deg);pointer-events:none}
+.leaf .hinge{position:absolute;left:0;width:34%;height:3.2%;background:#2b2b2b;border-radius:0 6px 6px 0}
+.leaf .knob{position:absolute;right:9%;top:56%;width:7%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#b8862f 60%,#6b4a12)}
+.leaf .wreath{position:absolute;left:50%;top:30%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,transparent 46%,#1f5a35 47%,#2f7a4a 60%,#1f5a35 72%,transparent 73%);display:grid;place-items:center}
+.leaf .wreath span{width:56%;aspect-ratio:1;border-radius:50%;background:var(--plaque);box-shadow:0 0 0 3px var(--brass);display:grid;place-items:center;font-family:var(--numf);font-size:clamp(26px,5.5vh,60px);color:var(--berry);line-height:1}
+.leaf .hint{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:clamp(12px,1.7vh,16px);color:#f6dcb0;text-shadow:0 1px 2px #000;animation:breathe 2s infinite}
+#pv{left:max(16px,env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));padding:6px 8px;display:flex;align-items:center;gap:6px;font-size:14px;z-index:6}
+#pv[hidden]{display:none}#pv button{font:600 14px/1 var(--ui);color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:7px 11px;cursor:pointer}#pv b{min-width:5.5em;text-align:center}
+#doorElf{position:absolute;left:3%;bottom:0;width:30%;height:auto;align-self:end;justify-self:start;cursor:pointer;z-index:2}#doorElf[hidden]{display:none}
+#elfHint{left:max(16px,env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));padding:8px 14px;font:600 14px/1 var(--ui);color:#fff;cursor:pointer;border:1px solid var(--glass-line)}
+#dragonHint{left:calc(max(16px,env(safe-area-inset-left,0px)) + 92px);top:calc(14px + env(safe-area-inset-top,0px));padding:8px 14px;font:600 14px/1 var(--ui);color:#fff;cursor:pointer;border:1px solid var(--glass-line)}
+#pv{flex-wrap:wrap;max-width:calc(100vw - 32px)}
+@media (max-width:640px){#elfHint,#dragonHint{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}#hint{bottom:calc(62px + env(safe-area-inset-bottom,0px))}#pv{top:calc(64px + env(safe-area-inset-top,0px))}}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(251,243,220,.96);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;z-index:5}
+#toast.show{opacity:1}
+</style>
+<style>#pick{position:fixed;left:10px;bottom:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap}#pick button{font:600 14px var(--ui);padding:8px 12px;border-radius:999px;border:0;background:#a8232f;color:#fff}</style>
+</head><body style="background:radial-gradient(#26407a,#0c1530)">
+<div id="pick"></div>
+<script src="icons.js" charset="utf-8"></script>
+<script src="family.js" charset="utf-8"></script>
+<script src="doors.js" charset="utf-8"></script>
+<script src="games_a.js" charset="utf-8"></script>
+<script src="games_b.js" charset="utf-8"></script>
+<script src="games_c.js" charset="utf-8"></script>
+<script>
+const q=new URLSearchParams(location.search);const DS=(q.get('doors')||'11,12,13,14,15,16,17').split(',').map(Number);
+const pk=document.getElementById('pick');const open=d=>{if(DOORS.open_)DOORS.close();setTimeout(()=>DOORS.open(d,'game',()=>{}),DOORS.open_?450:0)};
+DS.forEach(d=>{const b=document.createElement('button');b.textContent='Dec '+d;b.onclick=()=>open(d);pk.append(b)});
+addEventListener('load',()=>setTimeout(()=>open(+(q.get('door')||DS[0])),900));
+</script></body></html>
