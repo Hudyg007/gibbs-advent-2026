@@ -103,13 +103,13 @@ GAMES[3]={title:'Thin Ice Express',type:'Steering',icon:'bell',startLabel:'All a
   const wallZ=()=>{const pr=clamp(dist/D,0,1);return ZT+3.4+130*Math.pow(1-pr,1.5)};
   let wz=wallZ();
   /* caribou herds standing and galloping beside the lanes */
-  function addHerd(z){const sd=R()<.5?-1:1,x0=sd*rnd(3.8,6.5),n=3+((R()*5)|0),run=R()<.6,face=run?sd:(R()<.5?1:-1),H=[];
-    for(let i=0;i<n;i++)H.push({dx:rnd(-1.4,1.4),dz:rnd(-1.2,1.2),ph:R()*6,sc:rnd(.85,1.1),graze:!run&&R()<.5});herds.push({x:x0,z,run,face,H})}
-  for(let i=0;i<4;i++)addHerd(rnd(6,SPAWN));
+  function addHerd(z){const sd=R()<.5?-1:1,x0=sd*rnd(3.9,4.8),n=3+((R()*3)|0),run=R()<.6,face=run?sd:(R()<.5?1:-1),H=[];
+    for(let i=0;i<n;i++)H.push({dx:rnd(-.6,.6),dz:i*.7+rnd(-.15,.15),ph:R()*6,sc:rnd(.85,1.1),graze:!run&&R()<.5});herds.push({x:x0,z,run,face,H})}
+  for(let i=0;i<3;i++)addHerd(6+i*(SPAWN-6)/3+rnd(0,2));
   /* ---- scenery along both banks: snowy shore, pines, ice-fishing huts, drifts, ice ridges, flags, lanterns ---- */
   const PTYPES=['pines','pines','pine','hut','drift','ridge','rock','flag','lamp','drift','pine','ridge','hut','lamp'];
-  function setProp(o,z){const sd=R()<.5?-1:1;o.sd=sd;o.z=z;o.seed=R()*1e4;o.h=rnd(.8,1.25);o.ph=R()*6;o.col=pick(['#b8433a','#3f6f9e','#3f7a55','#c98a2e']);if(R()<.4){o.t='shore';o.x=sd*rnd(9.4,13)}else{o.t=pick(PTYPES);o.x=sd*rnd(3.6,8.6)}return o}
-  for(let z=1.5;z<SPAWN+2;z+=.5)props.push(setProp({},z));
+  function setProp(o,z){const sd=o.sd||(R()<.5?-1:1);o.sd=sd;o.z=z;o.seed=R()*1e4;o.h=rnd(.8,1.25);o.ph=R()*6;o.col=pick(['#b8433a','#3f6f9e','#3f7a55','#c98a2e']);if(R()<.4){o.t='shore';o.x=sd*rnd(10,13)}else{o.t=pick(PTYPES);o.x=sd*(['hut','pines'].includes(o.t)?rnd(7,8.2):rnd(6.4,8.4))}return o}
+  {let i=0;for(let z=1.5;z<SPAWN+2;z+=1,i++)props.push(setProp({sd:i%2?1:-1},z))} /* each bank gets one prop every 2 units, so nothing piles up */
   const W3=(x,y,z)=>[cx+(x-camX)*K/z,hy+K*(camH-y)/z];
   function pine(X,Y,s,hh){const H=hh*s;ctx.fillStyle='rgba(20,40,70,.22)';ctx.beginPath();ctx.ellipse(X+H*.12,Y,H*.3,H*.06,0,0,6.283);ctx.fill();ctx.fillStyle='#4a3020';ctx.fillRect(X-H*.035,Y-H*.16,H*.07,H*.16);
     for(let i=0;i<4;i++){const y0=Y-H*(.12+i*.2),y1=Y-H*(.48+i*.17),hw=H*(.34-i*.07);ctx.beginPath();ctx.moveTo(X-hw,y0);ctx.quadraticCurveTo(X,y0+H*.05,X+hw,y0);ctx.lineTo(X,y1);ctx.closePath();const g=ctx.createLinearGradient(X-hw,0,X+hw,0);g.addColorStop(0,'#2f6b4f');g.addColorStop(1,'#163a2c');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(10,25,20,.5)';ctx.lineWidth=Math.max(.6,H*.012);ctx.stroke();
@@ -292,9 +292,9 @@ GAMES[3]={title:'Thin Ice Express',type:'Steering',icon:'bell',startLabel:'All a
    for(const o of side){o.z-=dz;if(o.z<.5){o.z+=SPAWN;o.x=(R()<.5?-1:1)*rnd(3.4,8);o.seed=R()*1e4;o.big=R()<.3+pr*.4;o.L=sideLines(o)}}
    for(const o of props){o.z-=dz;if(o.z<.8)setProp(o,o.z+SPAWN+1.5)}
    for(const f of snow){f.z-=dz;f.y-=dt*.55;f.x+=Math.sin(now*.7+f.s*5)*dt*.2;if(f.z<.4||f.y<0){f.z=rnd(8,26);f.y=rnd(1.5,4.5);f.x=camX+rnd(-9,9)}}
-   for(const hd of herds){hd.z-=dz;if(hd.run)hd.z+=dt*3.2;hd.x+=hd.run?hd.face*dt*.25:0}
+   for(const hd of herds){hd.z-=dz;if(hd.run)hd.z+=dt*3.2;}
    for(let i=herds.length-1;i>=0;i--)if(herds[i].z<-1)herds.splice(i,1);
-   if(herds.length<5&&wz>SPAWN&&R()<dt*.5)addHerd(SPAWN+rnd(0,3));
+   if(herds.length<4&&wz>SPAWN&&R()<dt*.4){const z=SPAWN+rnd(0,3);if(!herds.some(o=>Math.abs(o.z-z)<5))addHerd(z)}
    for(const c of cracks)c.z-=dz;for(const o of items)o.z-=dz;
    if(state==='go')wz=wallZ();
    if(state==='go'&&T>1.8){nextRow-=dt;if(nextRow<=0&&wz>13){addRow(pr);nextRow=lerp(1.75,.72,Math.pow(pr,.9))}
