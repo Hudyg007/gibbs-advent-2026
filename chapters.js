@@ -45,8 +45,8 @@ try{const T=window.TREATS;if(T&&REORDER){const mv=(icon,year,why,snack)=>`<img c
   T[16]&&(T[16].html+=`<h4>Intermission double feature, part 2</h4><p>Another one for the list: <b>Arthur Christmas</b> (2011 · Rated PG). Santa’s high-tech operation misses one present, so his clumsy son Arthur and Grandsanta take an ancient sleigh to deliver it before morning.</p>`);
   T[22]={kind:'Movie night',title:'The Christmas Chronicles',html:mv('reindeer','2018 · Rated PG · on Netflix','Two siblings set up a camera on Christmas Eve to catch Santa on tape, and end up stowed away in his sleigh. One crash later, the reindeer are loose in the city, the presents are lost and Santa is stuck in a cell, so it’s up to the kids to save Christmas. There’s a sequel too.','Before you press play, hide a phone on the mantel to “catch Santa”. Watch the recording after the film and see who sneaked to the cookies.')};}
 }
- /* Movie nights on Fridays (Hudson, Dec 1): Polar Express Fri 4, Elf Fri 11, Grinch Fri 18 (each swaps with its neighbour) */
- if(T[3]&&/Polar/.test(T[3].title)){const sw=(a,b)=>{const x=T[a];T[a]=T[b];T[b]=x};sw(3,4);sw(11,12);sw(17,18);}
+ /* Movie nights on Fridays (Hudson, Dec 1): Polar Express Fri 4, Elf Fri 11, Grinch Fri 18 (each swaps with its neighbour); jokes 14<->19 so Elf Puns sit in the Elf chapter */
+ if(T[3]&&/Polar/.test(T[3].title)){const sw=(a,b)=>{const x=T[a];T[a]=T[b];T[b]=x};sw(3,4);sw(11,12);sw(17,18);sw(14,19);}
 }catch(e){console.warn('chapters: treats',e)}
 
 /* ---------- styles ---------- */
