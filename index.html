@@ -15,6 +15,11 @@ html,body{height:100%}
 body{background:var(--night);color:#fff;font-family:var(--ui);overflow:hidden;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gl{cursor:grab} #gl.drag{cursor:grabbing}
+#vstrip{position:fixed;left:0;top:0;width:5760px;height:1080px;transform-origin:0 0;will-change:transform;pointer-events:none;background:#1b2a4a}
+#vstrip video{position:absolute;top:0;width:1920px;height:1080px;display:block;object-fit:fill}
+#vstrip video:nth-child(1){left:0}#vstrip video:nth-child(2){left:1920px}#vstrip video:nth-child(3){left:3840px}
+body.video #gl{opacity:0} body.video #fx,body.video #snowNear{display:none}
+body.gameOn #vstrip{filter:blur(6px) brightness(.8)}
 #fx,#fxP,#snowNear{pointer-events:none}
 #snowNear{width:100%;height:100%}
 #tags{position:fixed;inset:0;pointer-events:none}
@@ -85,6 +90,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:bl
 #toast.show{opacity:1}
 </style>
 
+<div id="vstrip" aria-hidden="true"><video muted playsinline loop preload="auto"></video><video muted playsinline loop preload="auto"></video><video muted playsinline loop preload="auto"></video></div>
 <canvas id="gl"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <canvas id="fxP" aria-hidden="true"></canvas>
@@ -246,15 +252,21 @@ document.querySelectorAll('#tod button').forEach(b=>b.onclick=()=>setTod(b.datas
 setInterval(()=>{if(todKey==='auto'&&to!==TOD[autoTod()])setTod('auto')},60000);
 
 /* ---------- camera ---------- */
-let vw,vh,dpr;const cam={cx:S1+.5,cy:.5,z:1};let home={cx:S1+.5,cy:.5,z:1},tween=null,zoomed=false;
+let vw,vh,dpr;const cam={cx:S1+.5,cy:.5,z:1};
+/* VIDEO mode: the village is three pre-recorded looping videos side by side (forest, town, North Pole), filmed from this same page.
+   The page only moves the strip with the camera and draws the elf and dragon; add #live to the address for the old live drawing. */
+const VIDEO=!/live/.test(location.hash);if(VIDEO)document.body.classList.add('video');
+const VG={x0:.015,w:.91,h:.94/(((1920/1080)/(2752/1536))*.94/.91),pw:1920,ph:1080};VG.y0=.5-VG.h/2; /* world area each 1920x1080 panel covers */
+let home={cx:S1+.5,cy:.5,z:1},tween=null,zoomed=false;
 let off={x:0,y:0},offT={x:0,y:0},hoverOn=false;
 const fx=document.getElementById('fx'),gFx=fx.getContext('2d');let g=gFx;const fxP=document.getElementById('fxP'),gP=fxP.getContext('2d'); /* people get their own layer: night dimming is a CSS filter on it (a canvas filter per shape cost ~6 ms a frame) */const snowCv=document.getElementById('snowNear'),sg=snowCv.getContext('2d');
 function baseVis(){const A=vw/vh;return A>IMG_R?[1,IMG_R/A]:[A/IMG_R,1]}
 function vis(){const b=baseVis();return[b[0]*.94/cam.z,b[1]*.94/cam.z]}
-function clampCam(c){const v=[baseVis()[0]*.94/c.z,baseVis()[1]*.94/c.z];c.cx=clamp(c.cx,v[0]/2+.015,WORLD-v[0]/2-.015);c.cy=clamp(c.cy,v[1]/2+.015,1-v[1]/2-.015);return c}
+function clampCam(c){if(VIDEO){const zm=Math.max(baseVis()[1]*.94/VG.h,baseVis()[0]*.94/(VG.w*3))*1.001;if(c.z<zm)c.z=zm;const v=[baseVis()[0]*.94/c.z,baseVis()[1]*.94/c.z];c.cx=clamp(c.cx,VG.x0+v[0]/2,VG.x0+3*VG.w-v[0]/2);c.cy=clamp(c.cy,VG.y0+v[1]/2,VG.y0+VG.h-v[1]/2);return c}
+  const v=[baseVis()[0]*.94/c.z,baseVis()[1]*.94/c.z];c.cx=clamp(c.cx,v[0]/2+.015,WORLD-v[0]/2-.015);c.cy=clamp(c.cy,v[1]/2+.015,1-v[1]/2-.015);return c}
 /* performance: the painting is drawn at most 1.5x the CSS pixels (and less if the device can't keep up); the effects layer at most 1.5x; the near snow at half size */
 let gdpr=1,QA=1,LITE=false,glDirty=true,glSig='',glT=0;const QMAX=1.25;
-function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.5,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=Math.round(vw*gdpr);G.height=Math.round(vh*gdpr);fx.width=fxP.width=vw*dpr;fx.height=fxP.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
+function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.5,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=VIDEO?2:Math.round(vw*gdpr);G.height=VIDEO?2:Math.round(vh*gdpr);fx.width=fxP.width=vw*dpr;fx.height=fxP.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
   gl.viewport(0,0,G.width,G.height);gFx.setTransform(dpr,0,0,dpr,0,0);gP.setTransform(dpr,0,0,dpr,0,0);sg.setTransform(.5,0,0,.5,0,0);clampCam(cam);clampCam(home);
   document.documentElement.style.setProperty('--ts',Math.round(clamp(Math.max(vw,vh*IMG_R)*.03,30,64))+'px');makeSnow()}
 const depthAt=y=>{const s=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};return s(.22,.42,y)*.35+s(.42,.7,y)*.35+s(.7,1,y)*.3};
@@ -489,6 +501,7 @@ resize();addEventListener('resize',resize);
 /* ---------- taps on the painting ---------- */
 function near(a,b,rx,ry){return Math.abs(a[0]-b.x)<rx&&Math.abs(a[1]-b.y)<ry}
 function tapScene(sx,sy){audio();{const m=HIDES.tap(sx,sy);if(m){if(m.trim()){sparkle();say(m)}return}}
+  if(VIDEO&&videoTap(sx,sy))return;
   if(window.DOGSCENE&&!zoomed&&DOGSCENE.hit(sx,sy))return;
   if(window.ROOFSCENE&&!zoomed&&ROOFSCENE.hit(sx,sy))return; // the shoveller under the snowy eave // the labradoodle and her owner in the square
   const W=toImage(sx,sy);if(W[0]<S1+O*.5){tapForest(W[0],W[1]);return}if(W[0]>2*S1+O*.5){tapPole(W[0]-2*S1,W[1]);return}const p=[W[0]-S1,W[1]];
@@ -514,6 +527,21 @@ function tapForest(x,y){const px=x*2752,py=y*1536;if(window.OWLPATCH&&OWLPATCH.t
   if(y<.25){shoot={x:x-S1,y,t:0};sparkle();say('Make a wish!')}}
 function tapPole(x,y){if(window.REINDEER&&REINDEER.tap(x,y))return;const tr=window.TRAIN&&TRAIN.tap(x,y);if(tr){if(tr==='depart')say('Toot toot! All aboard the North Pole Express.');return}
   if(y<.25){shoot={x:x+S1,y,t:0};sparkle();say('Make a wish!')}}
+/* video mode: the people are part of the film, so a tap gets a sound and a line (short clips can be layered on later) */
+let vCool=0;
+function videoTap(sx,sy){const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
+  const R=[
+   [1,1380,960,70,80,()=>{boing();say('Willow spots a squirrel and tugs her owner across the square!')}],
+   [1,1880,1250,70,90,()=>{pomf();say('Whoosh! A heap of snow slides off the roof.')}],
+   [1,POND.x*2752,POND.y*1536,POND.rx*2752+30,POND.ry*1536+40,()=>{slip();say('Whee! Round and round the frozen pond.')}],
+   [1,CAROL.x*2752,CAROL.y*1536-40,70,70,()=>{carol();say('The carollers sing along.')}],
+   [1,KID.x*2752,KID.y*1536-30,40,50,()=>{pat();setTimeout(splat,700);say('Snowball fight!')}],
+   [1,760,1280,70,110,()=>{twirl();say('The snowman tips his hat.')}],
+   [0,2292,828,120,120,()=>{crackle();say('The campfire crackles and sparks fly.')}],
+   [0,.3109*2752,.215*1536,90,110,()=>{twirl();say('Hoo hoo! The owl blinks at you.')}],
+   [2,.3775*2752,.812*1536,260,120,()=>{whoosh();say('Toot toot! All aboard the North Pole Express.')}]];
+  for(const [k,px,py,rx,ry,f] of R)if(hitPx(k,px,py,rx,ry)){if(T-vCool>.6){vCool=T;f()}return true}
+  return false}
 function throwSnowball(){const w=walkers[0];snowball={t:0,from:[KID.x+.004,KID.y-.03],w};pat()}
 
 /* ---------- door visit ---------- */
@@ -573,10 +601,23 @@ setTod('auto');let last=performance.now(),T=0;
   SNOWPATCH.S.next=1e9;setTimeout(()=>SNOWPATCH.start(),1500);setInterval(()=>SNOWPATCH.start(),9000)};go()}}
 let perfAvg=1/30,perfT=0;
 let introBlend=false,warmed=false;
+/* ---------- video village ---------- */
+const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
+const VTODS=window.VIDEO_TODS||['night'];
+function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
+function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
+  const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
+  const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
+  // only the panels on screen play
+  VIDS.forEach((el,i)=>{const L=sx+i*VG.pw*sc,R=L+VG.pw*sc;const on=R>-40&&L<vw+40&&!(window.DOORS&&DOORS.open_);if(on&&el.paused&&el.readyState>1)el.play().catch(()=>{});else if(!on&&!el.paused)el.pause()});
+  // the elf and the dragon, live on the people layer
+  gP.clearRect(0,0,vw,vh);if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
+  for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);const t2=`translate(${Math.round(px)}px,${Math.round(py)}px)`;if(b._tr!==t2){b._tr=t2;b.style.transform=t2}}}
 let covered=0;
 function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   {const g=!!(window.DOORS&&DOORS.open_),c=document.body.classList.contains('chapOn');document.body.classList.toggle('gameOn',g);
-   if((g||c)&&covered>1){last=now;requestAnimationFrame(frame);return}covered=(g||c)?covered+1:0} // a game or title film covers the village: stop drawing it (two frames to settle)
+   if((g||c)&&covered>1){if(VIDEO)VIDS.forEach(v=>v.paused||v.pause());last=now;requestAnimationFrame(frame);return}covered=(g||c)?covered+1:0} // a game or title film covers the village: stop drawing it (two frames to settle)
   if(introOn&&!introBlend&&(warmed||!ready)){last=now;requestAnimationFrame(frame);return}if(ready)warmed=true; // one warm-up frame so the first visible one doesn't stall // the intro covers the village until its tree starts to dissolve: don't draw underneath it // about 30 fps: smooth for a painting, and half the work for the computer
   const raw=(now-last)/1000;const dt=Math.min(.05,raw);last=now;T+=dt;
   if(!document.hidden&&raw<.5){perfAvg+=(raw-perfAvg)*.05;perfT+=raw;if(perfT>1.5){perfT=0; // slower than ~22 fps for a while: draw the painting at a lower resolution
@@ -590,6 +631,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   if(introOn){offT.x=offT.y=off.x=off.y=0}
   else if(!hoverOn&&!zoomed&&!reduce&&!LITE){offT.x=Math.sin(T*.25)*.022;offT.y=Math.sin(T*.18)*.008}else if(LITE&&!hoverOn&&!zoomed){offT.x=offT.y=0}
   if(zoomed&&!tween){offT.x=LITE?0:Math.sin(T*.3)*.004;offT.y=0}
+  if(VIDEO){off.x=off.y=offT.x=offT.y=push=0;videoFrame(dt,now);requestAnimationFrame(frame);return}
   off.x+=(offT.x-off.x)*Math.min(1,dt*3);off.y+=(offT.y-off.y)*Math.min(1,dt*3);
   if(ready){updatePatches(dt);updateSnowman(dt);updateSanta(dt);const v=vis();gl.uniform2f(U.ctr,cam.cx,cam.cy);gl.uniform2f(U.vis,v[0],v[1]);gl.uniform2f(U.off,off.x,off.y+push);
     gl.uniform4f(U.tint,...cur.tint);gl.uniform1f(U.bright,cur.bright);gl.uniform1f(U.sat,cur.sat);gl.uniform1f(U.lift,cur.lift);gl.uniform1f(U.glowKeep,cur.keep);gl.uniform1f(U.hatHide,0);gl.uniform1f(U.glowAmt,cur.glow);gl.uniform1f(U.pw,cur.pw);gl.uniform1f(U.pmix,cur.pmix);gl.uniform3f(U.ptint,cur.pr,cur.pg,cur.pb);gl.uniform1f(U.skyAmt,cur.sky);gl.uniform3f(U.skyTop,cur.t0,cur.t1,cur.t2);gl.uniform3f(U.skyBot,cur.b0,cur.b1,cur.b2);gl.uniform1f(U.time,T);gl.uniform4f(U.hatBox,.2625,.7835,.2905,.8118);
