@@ -423,7 +423,6 @@ function homeHouse(ctx,X,G,Z,T){ // the family's house at the end of the night (
  ctx.fillStyle='#e8eefc';ctx.beginPath();ctx.ellipse(X,G,W*.7,Z*.25,0,Math.PI,0);ctx.fill()}
 const star5=(ctx,x,y,r)=>{ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}ctx.closePath()};
 
-const NOTE='Thank you for opening every door this year. I wish I could be there with you tonight, but I hope this little calendar made December feel a bit closer. Love you all, and I’ll see you soon.';
 const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:'Help Santa!',againLabel:'Fly again',
  how:'It’s Christmas Eve! Fly Santa’s sleigh over the sleeping town and drop a present down every glowing chimney. There are 24 houses waiting, one for every door. Tap (or press OK) to let go of a present, and drop it a little early because it keeps flying forward as it falls. Watch out for chimneys with smoke coming out: the fire is lit! The sleigh speeds up as the night goes on, and the wind picks up near the end. Then it’s time to go home…',
  start(api){const C=api.canvas(),ctx=C.ctx,fx=GKIT.Fx();
@@ -442,14 +441,14 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
    B.push(b);lastX+=w+.7+seedR()*1.3};
   for(let i=0;i<6;i++)addBuilding();
   /* controls */
-  const drop=()=>{if(state==='card'){if(cardK>.9)finish();return}if(state!=='go'||cool>0||sackN<=0)return;cool=.32;sackN--;
+  const drop=()=>{if(state==='party'){if(partyT>2.5)finish();return}if(state!=='go'||cool>0||sackN<=0)return;cool=.32;sackN--;
    const p=dropPoint();drops.push({x:p[0],y:p[1],vx:v,vy:.6,r:0,vr:rnd(-2,2),wrap:pick(WR),t:0,state:'fall'});sfx.tick()};
   api.key((e,down)=>{if(!down)return false;if(e.key===' '||e.key==='Enter'||e.key==='ArrowDown'){drop();return true}return false});
   api.on(C.c,'pointerdown',e=>{e.preventDefault();drop()});C.c.style.touchAction='none';
   // sleigh drop point in world units (x along the street, y = height above the ground)
   const dropPoint=()=>[d-.95,(G-sY)/Z+.8];
   const finish=()=>{if(over)return;over=true;const st=delivered>=20?3:delivered>=12?2:1;
-   api.end({stars:st,title:'Merry Christmas!',text:`Santa delivered <b>${delivered}</b> of 24 presents tonight${best>2?`, with a best streak of <b>${best}</b>`:''}. Score <b>${score}</b>.<br><br><i>${NOTE}</i><br>— Hudson`})};
+   api.end({stars:st,title:'Merry Christmas!',text:`Santa delivered <b>${delivered}</b> of 24 presents tonight${best>2?`, with a best streak of <b>${best}</b>`:''}. Score <b>${score}</b>. Merry Christmas, everyone!`})};
   const sky=(ctx,w,h)=>{skyG(ctx,w,0,h,['#060b22','#13214a','#2a3b6c']);
    // aurora ribbons
    ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<3;k++){ctx.beginPath();for(let i=0;i<=40;i++){const x=i/40*w,y=h*(.16+k*.05)+Math.sin(i*.35+T*.3+k*2)*h*.03+Math.sin(i*.13-T*.2)*h*.04;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
@@ -523,7 +522,7 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
    const bob=Math.sin(T*1.6)*Z*.12,sk=Z/100*.95,tilt=Math.sin(T*1.1)*.03;
    const deerP=[[3.4,.0],[5.0,.15]];
    if(state!=='card'){
-    const sxS=sx0,syS=sY+bob;const hp=[];
+    const fk=state==='party'?partyT:0;const sxS=sx0+fk*fk*w*.07,syS=sY+bob-fk*Z*.7;const hp=[];
     for(let i=deerP.length-1;i>=0;i--){const [dx,dy]=deerP[i];const X=sxS+dx*Z*.95,Y=syS-dy*Z+Math.sin(T*1.6+i*.7)*Z*.08;ctx.save();ctx.translate(X,Y);ctx.rotate(-.05);ctx.scale(sk*.92,sk*.92);reindeerG(ctx,T*9+i*1.7,i===1,1);ctx.restore();hp.push([X-56*sk*.92,Y-90*sk*.92])}
     ctx.strokeStyle='#4a2a16';ctx.lineWidth=Math.max(1.5,Z*.035);ctx.beginPath();ctx.moveTo(sxS+140*sk,syS-70*sk);ctx.lineTo(hp[1][0],hp[1][1]);ctx.moveTo(hp[1][0]+Z*.6,hp[1][1]);ctx.lineTo(hp[0][0],hp[0][1]);ctx.stroke();
     ctx.save();ctx.translate(sxS,syS);ctx.rotate(tilt);ctx.scale(sk,sk);sack(ctx);sleighBody(ctx,T,1,0,0);ctx.restore();
@@ -545,9 +544,9 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
     if(gust.t<0)text(ctx,gust.dir>0?'Wind →':'← Wind',gust.dir>0?u*16:w-u*16,h*.45,u*(4.2+.4*Math.sin(T*12)),'#bfe8ff')}
    // fireworks at home
    if(state==='party'||state==='card'){partyT+=dt;if(R2()<dt*2.2){const cx=rnd(w*.12,w*.88),cy=rnd(h*.1,h*.42),col=pick(['#ff6a5a','#ffd25a','#7ad0ff','#bff5c6','#ff9ae0']);for(let k=0;k<36;k++){const a=k/36*6.283;works.push({x:cx,y:cy,vx:Math.cos(a)*rnd(.8,1.2)*u*14,vy:Math.sin(a)*rnd(.8,1.2)*u*14,t:0,col})}T2(rnd(180,260),0,.4,.04,'triangle')}
-    if(state==='party'&&partyT>5.5){state='card'}}
+    if(partyT>18)finish()}
    for(let i=works.length-1;i>=0;i--){const q=works[i];q.t+=dt;q.vy+=u*10*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.985;ctx.fillStyle=q.col;ctx.globalAlpha=Math.max(0,1-q.t/1.4);ctx.beginPath();ctx.arc(q.x,q.y,u*.45,0,6.283);ctx.fill();if(q.t>1.4)works.splice(i,1)}ctx.globalAlpha=1;
-   if(state==='party')title(ctx,'Merry Christmas!',w,h*.55,Math.min(1,partyT/.8));
+   if(state==='party'){{const k=Math.min(1,partyT/.8);if(w<h*.9){title(ctx,'Merry',w,h*.36,k);title(ctx,'Christmas!',w,h*.6,k)}else title(ctx,'Merry Christmas!',w,h*.5,k)}if(partyT>4){ctx.globalAlpha=.55+.45*Math.sin(T*4);text(ctx,'Tap to finish',w/2,(w<h*.9?h*.38:h*.25)+Math.min(w,h)*.12,Math.max(u,4.4)*3,'#fff3c4');ctx.globalAlpha=1}}
    /* HUD */
    if(state==='go'||state==='ready'||state==='home'){const U=Math.max(u,4.4);
     // 24 little houses that light up
@@ -556,13 +555,6 @@ const G24={title:'Santa’s Big Night',type:'Finale',icon:'reindeer',startLabel:
     text(ctx,`🎁 ${sackN}`,U*8,U*5,U*3.6,'#fff3c4','#3b2414');text(ctx,`${score}`,w-U*8,U*5,U*3.6,'#fff3c4');if(combo>1)text(ctx,`Streak ×${combo}`,w-U*10,U*10,U*2.8,'#bff5c6')}
    if(msg){msg.t+=dt;title(ctx,msg.s,w,h*.5,msg.t<.2?msg.t/.2:1.6-msg.t);if(msg.t>1.6)msg=null}
    fx.draw(ctx,dt,u);
-   // the thank-you card
-   if(state==='card'){cardK=Math.min(1,cardK+dt*1.2);const cw=Math.min(w*.86,u*120),chh=Math.min(h*.62,cw*.6);ctx.save();ctx.globalAlpha=cardK;ctx.fillStyle='rgba(6,10,30,.3)';ctx.fillRect(0,0,w,h*.75);
-    ctx.translate(w/2,h*.4+(1-cardK)*u*10);ctx.fillStyle='#fbf3dc';ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=u*4;rr(ctx,-cw/2,-chh/2,cw,chh,u*3);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#c99a3e';ctx.lineWidth=u*.6;rr(ctx,-cw/2+u*2,-chh/2+u*2,cw-u*4,chh-u*4,u*2);ctx.stroke();
-    const fs=Math.min(chh*.15,cw*.09);ctx.font=`400 ${fs}px "IM Fell English SC", Georgia, serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#a8232f';ctx.fillText('Merry Christmas!',0,-chh/2+fs*1.1);
-    const bf=Math.max(13,Math.min(chh*.065,cw*.045));ctx.font=`500 ${bf}px Fredoka, "Trebuchet MS", sans-serif`;ctx.fillStyle='#2a1d14';const words=NOTE.split(' ');let line='',lines=[];for(const wd of words){const t2=line?line+' '+wd:wd;if(ctx.measureText(t2).width>cw*.8){lines.push(line);line=wd}else line=t2}lines.push(line);
-    const y0=-chh/2+fs*2.1;lines.forEach((l,i)=>ctx.fillText(l,0,y0+i*bf*1.45));ctx.font=`600 ${bf*1.1}px Fredoka, "Trebuchet MS", sans-serif`;ctx.fillStyle='#7a2a24';ctx.fillText('— Hudson',cw*.2,y0+lines.length*bf*1.45+bf*.6);
-    if(cardK>.9){ctx.globalAlpha=.6+.4*Math.sin(T*4);ctx.font=`600 ${bf*.9}px Fredoka, "Trebuchet MS", sans-serif`;ctx.fillStyle='#2f6b3e';ctx.fillText('Tap to see how you did',0,chh/2-bf*1.3)}ctx.restore()}
    GKIT.readyGo(ctx,w,h,T);
    api.score(`${delivered} of 24 delivered · Score ${score}`);
    window.__d24={state,delivered,spawned,sackN,score,drops:drops.length,next:(()=>{const b=B.find(b=>b.num&&!b.delivered&&b.x+b.w>d-1);if(!b)return null;const c=b.chim.find(c=>c.kind==='target');return{cx:b.x+c.dx,top:c.top}})(),d,v,drop:dropPoint()};
