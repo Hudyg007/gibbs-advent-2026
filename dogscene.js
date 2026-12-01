@@ -15,7 +15,7 @@ function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b
 const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 /* watercolour: flat wash, light-to-shade gradient, a pooled darker rim, then the ink line */
 function wc(c,p,col,o={}){c.fillStyle=col;c.fill(p);c.save();c.clip(p);
-  if(o.g){const[x0,y0,x1,y1]=o.g;const gr=c.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,248,235,.35)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(1,o.dark||'rgba(40,30,70,.3)');c.fillStyle=gr;c.fillRect(-1e4,-1e4,2e4,2e4)}
+  if(o.g){const[x0,y0,x1,y1]=o.g;const gr=c.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,248,235,.35)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(1,o.dark||'rgba(40,30,70,.3)');c.fillStyle=gr;c.fill(p)} /* fill the path, not a giant rect under the clip: same pixels, ~4x cheaper */
   c.strokeStyle=shade(col,-.4);c.globalAlpha=.35;c.lineWidth=2.4;c.stroke(p);c.globalAlpha=1;c.restore();
   if(o.ink!==false){c.strokeStyle=INK;c.lineWidth=o.lw||LW;c.lineJoin='round';c.lineCap='round';c.stroke(p)}}
 const circ=(x,y,r)=>{const p=new Path2D();p.arc(x,y,r,0,6.283);return p};
@@ -274,13 +274,19 @@ const oc=document.createElement('canvas'),ocx=oc.getContext('2d');
 const lampImg=new Image(),treeImg=new Image();
 function setBase(b){lampImg.src=b+'sq_lamp.png';treeImg.src=b+'sq_tree.png'}setBase('');
 // put a piece of the (graded) painting back on top of the characters, cut to the shape of a lamp or tree in front of them
+/* the lamp/tree in front of the dog are cut out of the live painting. Reading the WebGL canvas stalls the GPU,
+   so each cut-out is cached and only re-read every 0.6 s (or when its size changes); in between it is just redrawn at the new spot */
+const OCC=new Map();
 function occlude(g,env,img,X,Y,w,h){if(!img.complete||!img.naturalWidth)return;const A=env.ts(X,Y),B=env.ts(X+w,Y+h);const d=env.dpr;
   const sx=Math.round(A[0]*d),sy=Math.round(A[1]*d),sw=Math.max(1,Math.round((B[0]-A[0])*d)),sh=Math.max(1,Math.round((B[1]-A[1])*d));
   if(sx>env.glc.width||sy>env.glc.height||sx+sw<0||sy+sh<0)return;
-  if(oc.width!==sw||oc.height!==sh){oc.width=sw;oc.height=sh}ocx.globalCompositeOperation='source-over';ocx.clearRect(0,0,sw,sh);
-  try{ocx.drawImage(env.glc,sx,sy,sw,sh,0,0,sw,sh)}catch(e){return}
-  ocx.globalCompositeOperation='destination-in';ocx.drawImage(img,0,0,sw,sh);ocx.globalCompositeOperation='source-over';
-  g.save();g.setTransform(1,0,0,1,0,0);g.filter='none';g.globalAlpha=1;g.drawImage(oc,sx,sy);g.restore()}
+  let c=OCC.get(img);if(!c){const cv=document.createElement('canvas');c={cv,x:cv.getContext('2d'),t:-1e9};OCC.set(img,c)}
+  const now=performance.now();
+  if(c.cv.width!==sw||c.cv.height!==sh||now-c.t>600){const ox=c.x;if(c.cv.width!==sw||c.cv.height!==sh){c.cv.width=sw;c.cv.height=sh}
+    ox.globalCompositeOperation='source-over';ox.clearRect(0,0,sw,sh);
+    try{ox.drawImage(env.glc,sx,sy,sw,sh,0,0,sw,sh)}catch(e){return}
+    ox.globalCompositeOperation='destination-in';ox.drawImage(img,0,0,sw,sh);ox.globalCompositeOperation='source-over';c.t=now}
+  g.save();g.setTransform(1,0,0,1,0,0);g.filter='none';g.globalAlpha=1;g.drawImage(c.cv,sx,sy);g.restore()}
 let hitBox=null;
 function idlePose(T){const p=pose(Wo(0),Wd(0),0);const o=p.o,d=p.d;o.x=1190;o.fF=[.06,0];o.fB=[-.06,0];o.hipH=.46;o.lean=.03+Math.sin(T*1.6)*.01;o.armB=.15;
   o.tilt=-.26+Math.sin(T*1.1)*.04;o.mouth='ooh';o.eyes=(T%3.7)<.12?'shut':'open';o.handF=[o.x+.25*U,GY-.46*U];p.fx.notes=true;

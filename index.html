@@ -543,7 +543,8 @@ document.getElementById('back').onclick=()=>back();document.getElementById('play
 addEventListener('keydown',e=>{if(e.key==='Escape'&&zoomed&&!(window.DOORS&&DOORS.open_))back()});
 
 /* ---------- sound ---------- */
-let ac;function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}return ac}
+let ac;function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}
+  return ac&&(ac.state==='running'||(navigator.userActivation&&navigator.userActivation.isActive))?ac:null} // before the first tap the context is frozen: sounds made then never finish and pile up, so make none
 function tone(f,t,d,v=.1,type='sine'){const a=audio();if(!a)return;const o=a.createOscillator(),gn=a.createGain();o.type=type;o.frequency.value=f;const s=a.currentTime+t;
   gn.gain.setValueAtTime(0,s);gn.gain.linearRampToValueAtTime(v,s+.01);gn.gain.exponentialRampToValueAtTime(.0008,s+d);o.connect(gn).connect(a.destination);o.start(s);o.stop(s+d+.05)}
 const chime=()=>[784,988,1175,1568].forEach((f,i)=>tone(f,i*.1,1.4,.08));
@@ -620,7 +621,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   // forest + North Pole life
   // the campfire is animated inside the painting now (firepatch.js)
   smoke2.forEach(s2=>{s2.t+=dt*.11;if(s2.t>1)s2.t-=1;const [px,py]=toScreen(s2.c[0]+s2.t*.02+Math.sin(T+s2.t*4)*.002,s2.c[1]-s2.t*.1,s2.k);softDot(px,py,sc*(4+s2.t*17),'rgba(232,238,248,A)',Math.sin(s2.t*Math.PI)*.32)});
-  if(window.TRAIN){TRAIN.update(reduce?dt*.6:dt);TRAIN.draw(g,{toScreen,vw,vh,dpr,cur,T});}
+  if(window.TRAIN){window.__trainSound=cam.cx+vis()[0]/2>2*S1-.02;TRAIN.update(reduce?dt*.6:dt);TRAIN.draw(g,{toScreen,vw,vh,dpr,cur,T});}
   if(window.REINDEER){REINDEER.update(dt);REINDEER.draw(g,{toScreen,vw,vh,dpr,cur,T});}
   if(owlBlink>0){owlBlink=Math.max(0,owlBlink-dt*.9);const shut=(owlBlink>.75&&owlBlink<.88)||(owlBlink>.45&&owlBlink<.58);const wink=owlBlink<.35&&owlBlink>.05;
     [[-.00496,0],[.00496,0]].forEach(([ex],i)=>{if(!shut&&!(wink&&i===1))return;const [px,py]=toScreen(FOREST.owlEye[0]+ex,FOREST.owlEye[1],0);g.fillStyle='#efe8dc';g.beginPath();g.ellipse(px,py,sc*3.3,sc*3.1,0,0,6.283);g.fill();g.strokeStyle='#2a2220';g.lineWidth=Math.max(1,sc*.7);g.beginPath();g.moveTo(px-sc*2.7,py-sc*.2);g.quadraticCurveTo(px,py+sc*1.6,px+sc*2.7,py-sc*.2);g.stroke()})}

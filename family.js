@@ -9,13 +9,13 @@
      FAMILY.palette(id)                                    outfit colours mapped to those rigs' palette keys */
 (function(){
 let c=null;
-const INK='#3b2a20';let LW=1.4;
+const INK='#3b2a20';let LW=1.4,LITE=false,FORCE_LITE=false; // LITE: small on-screen figures skip the clipped wash + rim (they're invisible at that size and cost most of the frame)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;if(f<0){r*=1+f;g*=1+f;b*=1+f}else{r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}return`rgb(${r|0},${g|0},${b|0})`}
 /* watercolour fill: flat wash, light-to-shade gradient, pooled rim, ink line (same recipe as the village dog scene) */
-function wc(p,col,o={}){c.fillStyle=col;c.fill(p);c.save();c.clip(p);
-  if(o.g){const[x0,y0,x1,y1]=o.g;const gr=c.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,248,235,.38)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(1,o.dark||'rgba(40,30,70,.3)');c.fillStyle=gr;c.fillRect(-1e4,-1e4,2e4,2e4)}
+function wc(p,col,o={}){c.fillStyle=col;c.fill(p);if(LITE){if(o.ink!==false){c.strokeStyle=INK;c.lineWidth=(o.lw||1)*LW;c.lineJoin='round';c.lineCap='round';c.stroke(p)}return}c.save();c.clip(p);
+  if(o.g){const[x0,y0,x1,y1]=o.g;const gr=c.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,'rgba(255,248,235,.38)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(1,o.dark||'rgba(40,30,70,.3)');c.fillStyle=gr;c.fill(p)} /* fill the path, not a giant rect under the clip: same pixels, ~4x cheaper */
   if(o.tex)o.tex();
   c.strokeStyle=shade(col,-.4);c.globalAlpha=.35;c.lineWidth=LW*1.8;c.stroke(p);c.globalAlpha=1;c.restore();
   if(o.ink!==false){c.strokeStyle=INK;c.lineWidth=(o.lw||1)*LW;c.lineJoin='round';c.lineCap='round';c.stroke(p)}}
@@ -44,22 +44,22 @@ const FAM=[
  {id:'kevin',label:'Kevin',ht:1.00,heads:3.5,sw:.1,hw:.075,ww:.11,hem:.43,hemW:.115,skin:'#e6b48e',jaw:.86,eye:'#5b6f86',
   hair:{style:'short',col:'#8b7b6a',hi:'#c9c1b5'},mustache:'#7a6a5a',brow:'#7a6a58',coat:'#6d5f91',coatStyle:'quilt',trou:'#7c7b78',shoe:'#5a3d26',
   collar:'#ede4f2',age:'dad',turn:.25,legW:.088},
- {id:'cali',label:'Cali',ht:.93,heads:3.5,sw:.084,hw:.085,ww:.082,hem:.3,hemW:.135,skin:'#e8b590',jaw:.78,eye:'#5a4232',
+ {id:'cali',label:'Cali',ht:.92,heads:3.5,sw:.084,hw:.085,ww:.082,hem:.3,hemW:.135,skin:'#e8b590',jaw:.78,eye:'#5a4232',
   hair:{style:'shoulder',col:'#6e4b32',hi:'#b98a5e'},brow:'#5a3d28',coat:'#ece2cc',coatStyle:'long',trou:'#e3d6ba',trouWide:true,shoe:'#f1ede4',
   scarf:{col:'#f2ead8',stripe:'#6b5a48'},age:'mom',turn:.45,legW:.1,lips:'#c0645a'},
- {id:'jasper',label:'Jasper',hk:[.9,.84],ht:.95,heads:3.35,sw:.094,hw:.07,ww:.1,hem:.45,hemW:.108,skin:'#e9b48a',jaw:.84,eye:'#5c7890',
+ {id:'jasper',label:'Jasper',hk:[.9,.84],ht:.97,heads:3.35,sw:.094,hw:.07,ww:.1,hem:.45,hemW:.108,skin:'#e9b48a',jaw:.84,eye:'#5c7890',
   hair:{style:'tousled',col:'#b89058',hi:'#ead09a'},brow:'#9a7646',coat:'#ecebe5',coatStyle:'puffer',print:'#55607a',trou:'#bca37a',shoe:'#e8e8e4',
   age:'teen',turn:0,legW:.085,football:true},
- {id:'hudson',label:'Hudson',hk:[.84,.6],ht:1.03,heads:3.45,sw:.092,hw:.068,ww:.095,hem:.45,hemW:.1,skin:'#ebbd98',jaw:.8,eye:'#54402e',
+ {id:'hudson',label:'Hudson',hk:[.84,.6],ht:1.04,heads:3.45,sw:.092,hw:.068,ww:.095,hem:.45,hemW:.1,skin:'#ebbd98',jaw:.8,eye:'#54402e',
   hair:{style:'messy',col:'#5e4029',hi:'#a8804f'},brow:'#4a3220',coat:'#d9c7a4',coatStyle:'jacket',trou:'#4b4c55',shoe:'#3a3a40',collar:'#f6f2ea',
   age:'teen',turn:-.1,legW:.08},
- {id:'sterling',label:'Sterling',ht:.88,heads:3.2,sw:.086,hw:.066,ww:.092,hem:.46,hemW:.1,skin:'#e4ae84',jaw:.84,eye:'#4a3626',
+ {id:'sterling',label:'Sterling',ht:.87,heads:3.2,sw:.086,hw:.066,ww:.092,hem:.46,hemW:.1,skin:'#e4ae84',jaw:.84,eye:'#4a3626',
   hair:{style:'thick',col:'#3b2717',hi:'#6e4c30'},brow:'#3b2717',coat:'#b3cfe2',coatStyle:'floral',print:'#3c5a78',trou:'#c6b088',shoe:'#4a4f5a',
   age:'teen',turn:.35,legW:.08},
- {id:'mattia',label:'Mattia',ht:.89,heads:3.3,sw:.08,hw:.075,ww:.078,hem:.47,hemW:.1,skin:'#ecbf9c',jaw:.76,eye:'#5f7c98',
+ {id:'mattia',label:'Mattia',ht:.95,heads:3.3,sw:.08,hw:.075,ww:.078,hem:.47,hemW:.1,skin:'#ecbf9c',jaw:.76,eye:'#5f7c98',
   hair:{style:'long',col:'#d2ae6e',hi:'#f3dca6'},brow:'#a8844e',coat:'#93b3da',coatStyle:'smock',skirt:'#f4f1ea',trou:'#f4f1ea',shoe:'#c9b7a0',
   age:'girl',turn:.1,legW:.075,lips:'#d27a72'},
- {id:'bowen',label:'Bowen',hk:[.93,.84],ht:.78,heads:3.0,sw:.084,hw:.065,ww:.095,hem:.46,hemW:.1,skin:'#ebbd98',jaw:.88,eye:'#5b7186',
+ {id:'bowen',label:'Bowen',hk:[.93,.84],ht:.79,heads:3.0,sw:.084,hw:.065,ww:.095,hem:.46,hemW:.1,skin:'#ebbd98',jaw:.88,eye:'#5b7186',
   hair:{style:'side',col:'#9a744a',hi:'#d1aa74'},brow:'#856240',coat:'#bcd4ef',coatStyle:'gingham',print:'#7f9fc9',trou:'#2b3653',shoe:'#f6f6f2',
   age:'kid',turn:-.4,legW:.085}
 ];
@@ -106,7 +106,7 @@ function drawPerson(S,x,gy,H,t,opts){
   const W=p=>{let dx=p[0]-x,dy=p[1]-gy;const cs=Math.cos(lean),sn=Math.sin(lean);let rx=dx*cs-dy*sn,ry=dx*sn+dy*cs;rx*=spinX*face;return[x+rx,gy+ry]};
   return{hand:W(out.hand),handL:W(out.handL),head:W(out.head),grip:W(out.grip),top:W([x,out.top])[1],x}}
 function drawBody(S,x,gy,H,t,walk,pose,K,opts){
-  const st=S.st,h=H/S.heads;LW=Math.max(.4,H*.0072);
+  const st=S.st,h=H/S.heads;LW=Math.max(.4,H*.0072);LITE=FORCE_LITE||H*(c.getTransform?c.getTransform().a:1)<140;
   const br=Math.sin(t*1.6+S.ph)*.003,hop=st.hop>0?Math.sin(st.hop*Math.PI)*H*.07:0;
   /* storybook proportions: big head, short body. The body is designed in 'realistic' units (hip .5, shoulder .815)
      and squashed into the space under the head, so arms, knees and hands all still work. */
@@ -124,13 +124,13 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   if(pose==='skate'){const ph=t*2.4+S.ph,pR=Math.max(0,Math.sin(ph)),pL=Math.max(0,-Math.sin(ph));ftR=P(.06+pR*.12,.035+pR*.05);ftL=P(-.06-pL*.12,.035+pL*.05)}
   if(pose==='spin'){ftR=P(.035,.3);ftL=P(-.01,.035)}
   if(pose==='sit'){ftL=P(-.13,.4);ftR=P(.13,.4)}
-  if(pose==='hang'){const kk=clamp(K,0,1),sw3=Math.sin(t*2.2+S.ph)*.012*(1-kk);ftL=P(-.04+sw3,lerp(.035,.4,kk));ftR=P(.04+sw3,lerp(.035,.4,kk))}
+  let hgL=0,hgR=0;if(pose==='hang'){const kk=clamp(K,0,1),kick=1-kk,ph=t*4.2+S.ph,sw3=Math.sin(t*2.2+S.ph)*.012*kick;hgL=Math.max(0,Math.sin(ph))*.06*kick;hgR=Math.max(0,-Math.sin(ph))*.06*kick;ftL=P(-.035+sw3,lerp(.035+hgL,.25,kk));ftR=P(.035+sw3,lerp(.035+hgR,.25,kk))} // hang: dangling legs kick in turn; k=1 is a frog tuck (knees out, feet together)
   if(pose==='hit'){const w=Math.sin(K*14)*(1-K);ftL=P(-.07-w*.03,.035+Math.max(0,w)*.06);ftR=P(.07-w*.03,.035+Math.max(0,-w)*.06)}
   const TH=(M(.5)-M(.035))/2*1.004,SH=TH;
   const knL=ik(...hipL,...ftL,TH*H,SH*H,1),knR=ik(...hipR,...ftR,TH*H,SH*H,-1);
   if(pose==='sit'){for(const[k2,hp,ft]of[[knL,hipL,ftL],[knR,hipR,ftR]]){k2[0]=(hp[0]+ft[0])/2;k2[1]=Math.min(hp[1],ft[1])-H*.035}}
-  if(pose==='hang'){const kk=clamp(K,0,1);for(const[k2,hp,ft,sd]of[[knL,hipL,ftL,-1],[knR,hipR,ftR,1]]){k2[0]=lerp((hp[0]+ft[0])/2,hp[0]+sd*H*.03,kk);k2[1]=lerp((hp[1]+ft[1])/2,hp[1]-TH*H*.55,kk)}}
-  for(const[k,hp,ft]of[[knL,hipL,ftL],[knR,hipR,ftR]]){const mx=(hp[0]+ft[0])/2;k[0]=mx+(k[0]-mx)*.15} // front view: a bent knee comes towards us, not sideways
+  if(pose!=='hang')for(const[k,hp,ft]of[[knL,hipL,ftL],[knR,hipR,ftR]]){const mx=(hp[0]+ft[0])/2;k[0]=mx+(k[0]-mx)*.15}
+  if(pose==='hang'){const kk=clamp(K,0,1);for(const[k2,hp,ft,sd,hg]of[[knL,hipL,ftL,-1,hgL],[knR,hipR,ftR,1,hgR]]){const mx=(hp[0]+ft[0])/2,my=(hp[1]+ft[1])/2;k2[0]=lerp(mx+sd*H*hg*.5,hp[0]+sd*H*.15,kk);k2[1]=lerp(my,hp[1]+H*.07,kk)}} // front view: a bent knee comes towards us, not sideways
   const shL=P(-S.sw+.008,shY-.03),shR=P(S.sw-.008,shY-.03);
   let AL=(M(.785)-M(.47))*1.02*H,UA=AL*.53,FA=AL*.47;
   const sway=Math.sin(t*1.6+S.ph+1)*.006+wk*Math.sin(walkPh)*.03;
@@ -269,7 +269,7 @@ function drawBall(p,H){const p2=ell(p[0]+H*.01,p[1],H*.055,H*.033,-.5);wc(p2,'#8
 /* ================= the labradoodle (side view, curly black-and-white coat, red scarf) ================= */
 const DOG={w:'#f7f5f0',b:'#26252b',shade:'rgba(70,90,140,.34)',st:{hop:0,bark:0}};
 function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labradoodle: square build, long legs, deep curly coat
-  const u=D,st=DOG.st;LW=Math.max(.8,D*.014);const jump=st.hop>0?Math.sin(st.hop*Math.PI)*D*.3:0;
+  const u=D,st=DOG.st;LW=Math.max(.8,D*.014);LITE=FORCE_LITE||D*(c.getTransform?c.getTransform().a:1)<60;const jump=st.hop>0?Math.sin(st.hop*Math.PI)*D*.3:0;
   c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x,gy,D*.7,D*.07,0,0,6.283);c.fill();
   c.save();c.translate(x,gy-jump);
   const br=Math.sin(t*2.2)*.006,ph=t*(walk?8:0);
@@ -331,7 +331,7 @@ function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labrado
 /* ================= the bearded dragon (Santa hat) ================= */
 const DRG={st:{happy:0}};
 function drawDragon(x,gy,L,t){ // L = nose-to-tail length
-  const u=L,st=DRG.st;LW=Math.max(.8,L*.009);const sand='#d9a25e',dk='#93602e',belly='#efd09a',pale='#f3d7a2';
+  const u=L,st=DRG.st;LW=Math.max(.8,L*.009);LITE=FORCE_LITE||L*(c.getTransform?c.getTransform().a:1)<90;const sand='#d9a25e',dk='#93602e',belly='#efd09a',pale='#f3d7a2';
   c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x-.05*u,gy,u*.42,u*.035,0,0,6.283);c.fill();
   c.save();c.translate(x,gy);
   const bob=(t%5<.7)?-Math.abs(Math.sin(t*12))*.02*u:0,happy=st.happy>0;const puff=happy?Math.min(1,st.happy*3,(2.4-st.happy)*3):0;
@@ -374,5 +374,5 @@ function drawDragon(x,gy,L,t){ // L = nose-to-tail length
   c.restore();
   c.restore();return{top:gy-.3*u}}
 
-window.FAMILY={use:x=>{c=x},FAM,byId:Object.fromEntries(FAM.map(s=>[s.id,s])),DOG,DRG,drawPerson,drawDog,drawDragon,shade,wc,limb,curly,ik,reach};
+window.FAMILY={use:x=>{c=x},lite:v=>{FORCE_LITE=!!v},FAM,byId:Object.fromEntries(FAM.map(s=>[s.id,s])),DOG,DRG,drawPerson,drawDog,drawDragon,shade,wc,limb,curly,ik,reach};
 })();
