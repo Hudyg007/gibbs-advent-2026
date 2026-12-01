@@ -128,6 +128,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:bl
 <script src="pondlive.js" charset="utf-8"></script>
 <script src="choirlive.js" charset="utf-8"></script>
 <script src="rooflive.js" charset="utf-8"></script>
+<script src="doglive.js" charset="utf-8"></script>
 <script src="family.js" charset="utf-8"></script>
 <script src="firepatch.js" charset="utf-8"></script>
 <script src="sledpatch.js" charset="utf-8"></script>
@@ -536,7 +537,7 @@ function tapPole(x,y){if(window.REINDEER&&REINDEER.tap(x,y))return;const tr=wind
   if(y<.25){shoot={x:x+S1,y,t:0};sparkle();say('Make a wish!')}}
 /* video mode: the people are part of the film, so a tap gets a sound and a line (short clips can be layered on later) */
 let vCool=0;
-function videoTap(sx,sy){if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy))return true;if(window.PONDLIVE&&PONDLIVE.tap(sx,sy))return true;if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;if(window.ROOFLIVE&&ROOFLIVE.tap(sx,sy))return true;const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
+function videoTap(sx,sy){if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy))return true;if(window.PONDLIVE&&PONDLIVE.tap(sx,sy))return true;if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;if(window.ROOFLIVE&&ROOFLIVE.tap(sx,sy))return true;if(window.DOGLIVE&&DOGLIVE.tap(sx,sy))return true;const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
   const R=[
    [1,1380,960,70,80,()=>{boing();say('Willow spots a squirrel and tugs her owner across the square!')}],
    [1,1880,1250,70,90,()=>{pomf();say('Whoosh! A heap of snow slides off the roof.')}],
@@ -612,14 +613,14 @@ let introBlend=false,warmed=false;
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
-function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=65c83ff7`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=31840ddb`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
   const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
   const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
   // only the panels on screen play
   VIDS.forEach((el,i)=>{const L=sx+i*VG.pw*sc,R=L+VG.pw*sc;const on=R>-40&&L<vw+40&&!(window.DOORS&&DOORS.open_);if(on&&el.paused&&el.readyState>1)el.play().catch(()=>{});else if(!on&&!el.paused)el.pause()});
   // the elf and the dragon, live on the people layer
-  gP.clearRect(0,0,vw,vh);if(window.ROOFLIVE){try{ROOFLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.CHOIRLIVE){try{CHOIRLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.PONDLIVE){try{PONDLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.SNOWLIVE){try{SNOWLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}} /* Jasper + Sterling's snowball scene, live so taps work */if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
+  gP.clearRect(0,0,vw,vh);if(window.DOGLIVE){try{DOGLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.ROOFLIVE){try{ROOFLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.CHOIRLIVE){try{CHOIRLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.PONDLIVE){try{PONDLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.SNOWLIVE){try{SNOWLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}} /* Jasper + Sterling's snowball scene, live so taps work */if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
   for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);const t2=`translate(${Math.round(px)}px,${Math.round(py)}px)`;if(b._tr!==t2){b._tr=t2;b.style.transform=t2}}}
 let covered=0;
 function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
@@ -677,7 +678,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
     [[-.00496,0],[.00496,0]].forEach(([ex],i)=>{if(!shut&&!(wink&&i===1))return;const [px,py]=toScreen(FOREST.owlEye[0]+ex,FOREST.owlEye[1],0);g.fillStyle='#efe8dc';g.beginPath();g.ellipse(px,py,sc*3.3,sc*3.1,0,0,6.283);g.fill();g.strokeStyle='#2a2220';g.lineWidth=Math.max(1,sc*.7);g.beginPath();g.moveTo(px-sc*2.7,py-sc*.2);g.quadraticCurveTo(px,py+sc*1.6,px+sc*2.7,py-sc*.2);g.stroke()})}
   const PA=1;gP.clearRect(0,0,vw,vh);g=gP;{const b=cur.people<.99?cur.people.toFixed(2):'1';if(fxP._b!==b){fxP._b=b;fxP.style.filter=b==='1'?'':`brightness(${b})`}}
   // the labradoodle drags her owner across the square after a squirrel (dogscene.js)
-  if(window.DOGSCENE){const ts=(X,Y)=>toScreen(X/2752,Y/1536,1);const q=ts(1380,960);const seen=!zoomed&&q[0]>-40&&q[0]<vw+40&&q[1]>0&&q[1]<vh;DOGSCENE.update(dt,seen);
+  if(window.DOGSCENE&&!NOBOYS){const ts=(X,Y)=>toScreen(X/2752,Y/1536,1);const q=ts(1380,960);const seen=!zoomed&&q[0]>-40&&q[0]<vw+40&&q[1]>0&&q[1]<vh;DOGSCENE.update(dt,seen);
     if(q[0]>-vw&&q[0]<vw*2)DOGSCENE.draw(g,{ts,dpr,glc,dt})}
   // skaters (one can slip and land on their bottom)
   if(!NOBOYS)skaters.forEach((s,i)=>{if(s.state==='glide')s.ph+=dt*s.sp;s.st+=dt;

@@ -25,9 +25,9 @@ function curly(cx,cy,rx,ry,r0,n,b){const p=new Path2D();const c=Math.cos(r0),s=M
 const SNOW='#f7f9fd',SNOWD='rgba(70,100,170,.38)';
 /* a heap of snow made of lumps, with one outline around the whole heap (lumps listed back to front) */
 function snowHeap(c,L,lw=1.25,bump=.06){const ps=L.map(([x,y,rx,ry,sd])=>curly(x,y,rx,ry,sd||0,Math.max(7,Math.round(rx/2.6)),Math.min(rx,ry)*bump));
-  c.save();c.strokeStyle=INK;c.lineWidth=lw*2;c.lineJoin='round';ps.forEach(p=>c.stroke(p));
-  const top=Math.min(...L.map(l=>l[1]-l[3])),bot=Math.max(...L.map(l=>l[1]+l[3]));const gr=c.createLinearGradient(0,top,0,bot);gr.addColorStop(0,'#ffffff');gr.addColorStop(.55,'#f1f5fc');gr.addColorStop(1,'#cdd9ee');
-  ps.forEach((p,i)=>{const[x,y,rx,ry]=L[i];c.fillStyle=gr;c.fill(p);c.save();c.clip(p);const g2=c.createRadialGradient(x-rx*.35,y-ry*.5,0,x,y,Math.max(rx,ry)*1.2);g2.addColorStop(0,'rgba(255,255,255,0)');g2.addColorStop(.72,'rgba(255,255,255,0)');g2.addColorStop(1,'rgba(95,125,190,.22)');c.fillStyle=g2;c.fillRect(x-rx*1.3,y-ry*1.3,rx*2.6,ry*2.6);c.restore()});
+  c.save();c.strokeStyle='rgba(74,84,124,.42)';c.lineWidth=lw*1.25;c.lineJoin='round';ps.forEach(p=>c.stroke(p)); /* soft blue-grey edge like the painted snow banks (Hudson: blend in with the background) */
+  const top=Math.min(...L.map(l=>l[1]-l[3])),bot=Math.max(...L.map(l=>l[1]+l[3]));const gr=c.createLinearGradient(0,top,0,bot);gr.addColorStop(0,'#f3f5fa');gr.addColorStop(.55,'#e1e7f2');gr.addColorStop(1,'#cbd4e7'); /* the painting's ground snow tones (sampled ~ 220,227,237) */
+  ps.forEach((p,i)=>{const[x,y,rx,ry]=L[i];c.fillStyle=gr;c.fill(p);c.save();c.clip(p);const g2=c.createRadialGradient(x-rx*.35,y-ry*.5,0,x,y,Math.max(rx,ry)*1.2);g2.addColorStop(0,'rgba(255,255,255,0)');g2.addColorStop(.72,'rgba(255,255,255,0)');g2.addColorStop(1,'rgba(110,130,185,.16)');c.fillStyle=g2;c.fillRect(x-rx*1.3,y-ry*1.3,rx*2.6,ry*2.6);c.restore()});
   c.restore()}
 function snowLump(c,x,y,rx,ry,seed=0,lw=1.2){snowHeap(c,[[x,y,rx,ry,seed]],lw)}
 /* the shovel: grip end g, blade end b */
@@ -194,8 +194,9 @@ function step(dt){T+=dt;
     if(t>=8.28&&t<8.33&&!parts.collar){parts.collar=1;for(let i=0;i<10;i++)spray(MX-.08*U,GY-.75*U,-(20+Math.random()*50),-(20+Math.random()*60),1+Math.random()*1.6)}
     if(t<8.2)parts.collar=0}
   // the drift he digs into (drawn over the blade so it digs in), and the pile he throws onto
-  {const flat=(y0,f)=>{g.save();g.beginPath();g.rect(y0[0]-60,y0[1]-80,120,80);g.clip();f();g.restore();   // heaps sit flat on the ground: nothing below the base line
-     g.fillStyle='rgba(90,115,170,.18)';g.beginPath();g.ellipse(y0[0],y0[1],y0[2],2.2,0,0,6.283);g.fill()};
+  {const flat=(y0,f)=>{g.save();g.beginPath();g.rect(y0[0]-60,y0[1]-80,120,80);g.clip();f();
+       const bg=g.createLinearGradient(0,y0[1]-6,0,y0[1]);bg.addColorStop(0,'rgba(214,222,236,0)');bg.addColorStop(1,'rgba(214,222,236,.9)');g.globalCompositeOperation='source-atop';g.fillStyle=bg;g.fillRect(y0[0]-y0[2]-4,y0[1]-6,y0[2]*2+8,6.5);g.restore();   // heaps sit flat on the ground, their base melting into the painted snow
+     g.fillStyle='rgba(90,115,170,.08)';g.beginPath();g.ellipse(y0[0],y0[1]+.5,y0[2]*1.05,1.6,0,0,6.283);g.fill()};
    const d=S.drift,[dx,dy]=DRIFT;if(d>0.02)flat([dx,dy+2,14+10*d],()=>snowHeap(g,[[dx-7,dy+2,8+6*d,2+4*d,1],[dx+8,dy+2,7+5*d,2+3.5*d,2],[dx,dy+2,10+8*d,3+9*d,3]],.8,.08));
    const q=S.pile,[px,py]=PILE;flat([px,py+2,12+10*q],()=>snowHeap(g,[[px-6,py+2,7+7*q,2+4*q,4],[px+7,py+2,6+6*q,2+3.5*q,5],[px,py+2,8+9*q,3+10*q,6]],.8,.08))}
   if(r&&r.B&&fx.release&&!S.wasRel){const[bx,by]=r.B,T0=.55,tx=PILE[0]-4+Math.random()*8,ty=PILE[1]-4-6*S.pile;
