@@ -35,3 +35,11 @@ M2: "Ice Hockey Sound Library_LR Strides with stop" by AudioAlchemyDesigns (free
 M3: "up swish x2 HZA 07-03-2019.wav" by hz37 (freesound, Creative Commons 0) https://freesound.org/s/463766/
 M4: "Tada Fanfare F" by plasterbrain (freesound, Creative Commons 0) https://freesound.org/s/397354/
 M5: "achievement-sparkle" by SkySpeira (freesound, Creative Commons 0) https://freesound.org/s/715067/
+I1: "Malfunction Static" by dotY21 (freesound, Creative Commons 0) https://freesound.org/people/dotY21/sounds/384132/
+I2: "Magic transition sweep presentation" by mixkit (mixkit, Mixkit free licence) https://mixkit.co/free-sound-effects/magic/
+I3: "Shine Chime" by Qvantor (freesound, Creative Commons 0) https://freesound.org/people/Qvantor/sounds/879797/
+I4: "Achievement bell" by mixkit (mixkit, Mixkit free licence) https://mixkit.co/free-sound-effects/bell/
+I5: "TOONY pops.wav" by mikala_oidua (freesound, Creative Commons 0) https://freesound.org/people/mikala_oidua/sounds/321163/
+I6: "Christmas reveal tones" by mixkit (mixkit, Mixkit free licence) https://mixkit.co/free-sound-effects/christmas/
+I7: "keyboard5.wav" by jim-ph (freesound, Creative Commons 0) https://freesound.org/people/jim-ph/sounds/194799/
+I9: "wind bare branches 01 160221_0854.wav" by klankbeeld (freesound, Attribution) https://freesound.org/people/klankbeeld/sounds/548173/

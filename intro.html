@@ -25,6 +25,16 @@
   #enter:hover { background: rgba(201,162,74,.18); }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s; }
   #fade.on { opacity: 1; }
+  /* Tap to begin: browsers only allow sound after a tap, so the intro waits for one (Hudson, Dec 1) */
+  #begin { position: fixed; inset: 0; z-index: 5; background: #04060c; border: 0; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; color: #ffc45a; font: 16px Consolas, Menlo, "DejaVu Sans Mono", monospace; letter-spacing: 4px; transition: opacity .7s; }
+  #begin .star { font-size: 34px; color: #ffe27a; text-shadow: 0 0 18px rgba(255,210,110,.8); animation: twinkle 2.4s ease-in-out infinite; }
+  #begin .txt { animation: breathe 2.4s ease-in-out infinite; }
+  #begin .hint { color: #6a8; font-size: 12px; letter-spacing: 2px; opacity: .75; }
+  #begin.gone { opacity: 0; pointer-events: none; }
+  @keyframes twinkle { 0%,100% { transform: scale(1); opacity: .85 } 50% { transform: scale(1.18); opacity: 1 } }
+  @keyframes breathe { 0%,100% { opacity: .65 } 50% { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { #begin .star, #begin .txt { animation: none; } }
 </style>
 </head>
 <body>
@@ -32,6 +42,7 @@
 <button id="skip" aria-label="Skip intro">skip &rsaquo;</button>
 <button id="enter">OPEN THE ADVENT CALENDAR</button>
 <div id="fade"></div>
+<button id="begin" aria-label="Tap to begin"><span class="star">&#10022;</span><span class="txt">TAP TO BEGIN</span><span class="hint">turn your sound on</span></button>
 <script>
 // ============================================================
 //  ADVENT INTRO
@@ -381,7 +392,23 @@ function text(x, y, ch, col, alpha=1){ if (alpha<=0) return; ctx.globalAlpha=cla
 let t0 = performance.now(), offset = 0, skipped = false, finished = false, done = false;
 let typed = { line: 0, ch: 0, next: 0, finishedAt: 0 };
 const skipBtn = document.getElementById('skip'), enterBtn = document.getElementById('enter'), fadeEl = document.getElementById('fade');
-function now(){ return (performance.now()-t0)/1000 + offset; }
+let started = false;
+function now(){ return started ? (performance.now()-t0)/1000 + offset : 0; }
+// ---------- sound (the calendar's sound bank, sfxbank.js, lives in the parent page; standalone the intro is silent) ----------
+const SB = () => { try { return window.parent !== window && window.parent.SFXB || null; } catch(e) { return null; } };
+const snd = (id, vol, rate) => { const b = SB(); if (b) b.play(id, vol, rate); };
+const INTRO_SFX = ['I1','I2','I3','I4','I5','I6','I7','I9'];
+let windLoop = null, lastCueT = 0;
+const CUES = [ [T.glitch[0],'I1',1], [T.T_GROW[0],'I2',.9], [T.T_GARLAND[0],'I3',.8], [T.T_LIGHTS[0],'I3',.55,1.12],
+  [T.T_STAR-0.05,'I4',1], [T.T_GIFTS[0]+0.05,'I5',.8,1], [T.T_GIFTS[0]+0.45,'I5',.7,1.15], [T.T_GIFTS[0]+0.85,'I5',.8,.9], [T.banner[0],'I6',1] ];
+function soundCues(t){ if (t > lastCueT && t - lastCueT < 0.5) for (const [at,id,vol,rate] of CUES) if (lastCueT < at && at <= t) snd(id, vol, rate); lastCueT = t; }   // a big jump (skip) fires nothing
+const begin = document.getElementById('begin');
+begin.addEventListener('click', () => {
+  if (started) return; started = true; t0 = performance.now(); offset = 0; begin.classList.add('gone'); setTimeout(() => begin.remove(), 800);
+  const b = SB(); if (b){ INTRO_SFX.forEach(id => b.load && b.load(id)); if (b.loop) windLoop = b.loop('I9', .8); }
+  try { window.parent.postMessage({ type: 'advent-intro-start' }, '*'); } catch(e){}
+});
+if (new URLSearchParams(location.search).has('nogate')) begin.click();
 window.__seek = s => { offset = s; t0 = performance.now(); if (s < T.T_MSG) typed = {line:0,ch:0,next:0,finishedAt:0}; };
 skipBtn.addEventListener('click', () => {
   if (skipped) return; skipped = true; fadeEl.classList.add('on');
@@ -395,6 +422,7 @@ function treeRect(){
   return { cx: ox + tip[0]*cw, tipY: oy + tip[1]*chh, baseY: oy + base[1]*chh, w: W, h: H };
 }
 function startBlend(){
+  if (windLoop){ windLoop.stop(2.5); windLoop = null; }
   blend = { t0: 0, clock: 0, last: now(), dissStart: 0, gone: false };   // own clock, max 1/20 s a frame, so a slow machine still sees the whole dissolve
   enterBtn.classList.remove('show'); skipBtn.classList.remove('show');
   document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent';
@@ -477,6 +505,7 @@ function frame(stamp){
   lastDraw = stamp;
   const fStart = performance.now();
   const t = now();
+  if (!blend) soundCues(t);
   if (blend) stepBlend(t);
   if (blend){ ctx.clearRect(0,0,W,H); ctx.fillStyle = `rgba(4,6,12,${BGA})`; } else ctx.fillStyle = '#04060c';
   ctx.fillRect(0,0,W,H);
@@ -713,7 +742,7 @@ function drawDialogue(t){
     if (!typed.next) typed.next = nowMs;
     while (nowMs >= typed.next && typed.line < lines.length){
       const ln = lines[typed.line];
-      if (typed.ch < ln.length){ typed.ch++; const c = ln[typed.ch-1]; typed.next += (c===','||c==='.') ? CONFIG.typeMs*5 : CONFIG.typeMs; }
+      if (typed.ch < ln.length){ typed.ch++; const c = ln[typed.ch-1]; if (c !== ' ' && nowMs - typed.next < 400){ const b = SB(); if (b) b.every('I7', .03, .5 + Math.random()*.25, .9 + Math.random()*.2); } typed.next += (c===','||c==='.') ? CONFIG.typeMs*5 : CONFIG.typeMs; }
       else { typed.line++; typed.ch = 0; typed.next += CONFIG.linePauseMs; }
     }
     if (typed.line >= lines.length) typed.finishedAt = t;
