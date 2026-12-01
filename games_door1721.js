@@ -298,10 +298,13 @@ GAMES[21]={title:'Stocking Slingshot',type:'Aim',icon:'stocking',startLabel:'Sta
   function opening(s,t){const g=G(),a=stockAng(s,t),hx=s.x,hy=g.mant+10,ly=22;return{x:hx-Math.sin(a)*ly,y:hy+Math.cos(a)*ly,a,r:g.sw*.4}}
   /* input */
   const sl=()=>G().sling;
-  api.on(C.c,'pointerdown',e=>{if(state!=='go'||proj)return;const [x,y]=L.toW(...C.pos(e));drag={x,y};keyAim=false;audioKickSafe()});
-  api.on(C.c,'pointermove',e=>{if(!drag)return;const [x,y]=L.toW(...C.pos(e));drag.x=x;drag.y=y;const [sx,sy]=sl();const dx=sx-x,dy=sy-y;if(Math.hypot(dx,dy)>8){aimA=Math.atan2(dy,dx);aimP=clamp(Math.hypot(dx,dy)/(L.tall?200:170),.15,1)}});
-  api.on(C.c,'pointerup',()=>{if(!drag)return;const [sx,sy]=sl();const pulled=Math.hypot(sx-drag.x,sy-drag.y);drag=null;if(pulled>18)fire();});
-  api.on(C.c,'pointercancel',()=>{drag=null});
+  /* drag from anywhere: the pull is measured from where you pressed, keeps tracking outside the game box, and a short drag gives full power */
+  const FULL=()=>L.tall?120:105;
+  api.on(C.c,'pointerdown',e=>{if(state!=='go'||proj)return;e.preventDefault();const [x,y]=L.toW(...C.pos(e));drag={x0:x,y0:y,x,y,id:e.pointerId};keyAim=false;try{C.c.setPointerCapture(e.pointerId)}catch(_){}audioKickSafe()});
+  api.on(window,'pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const [x,y]=L.toW(...C.pos(e));drag.x=x;drag.y=y;const dx=drag.x0-x,dy=drag.y0-y;if(Math.hypot(dx,dy)>6){aimA=clamp(Math.atan2(dy,dx),-PI+.12,-.12);if(dy>=0)aimA=dx<0?-PI+.12:-.12;aimP=clamp(Math.hypot(dx,dy)/FULL(),.15,1)}});
+  const release=e=>{if(!drag||(e&&e.pointerId!==drag.id))return;const pulled=Math.hypot(drag.x0-drag.x,drag.y0-drag.y);drag=null;if(pulled>14)fire();};
+  api.on(window,'pointerup',release);
+  api.on(window,'pointercancel',()=>{drag=null});
   api.key((e,down)=>{if(!down||state!=='go')return false;const k=e.key;
     if(k==='ArrowLeft'){aimA=clamp(aimA-.04,-PI+.2,-.2);keyAim=true;return true}if(k==='ArrowRight'){aimA=clamp(aimA+.04,-PI+.2,-.2);keyAim=true;return true}
     if(k==='ArrowUp'){aimP=clamp(aimP+.04,.15,1);keyAim=true;return true}if(k==='ArrowDown'){aimP=clamp(aimP-.04,.15,1);keyAim=true;return true}
