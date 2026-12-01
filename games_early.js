@@ -263,7 +263,7 @@ NEW[6]={title:'Catch Santa on Camera',type:'Snap',icon:'gift',startLabel:'Start 
   function spawn(isSanta){const v=view();let cands=SP.map((s,i)=>i).filter(i=>i!==lastSpot&&!events.some(e=>e.i===i));
     if(isSanta&&R()<.78){const off=cands.filter(i=>{const s=SP[i],sx=s.x!==undefined?s.x:s.x0;return Math.abs(sx-cam.x)>v.vw*.45||Math.abs(s.y-cam.y)>v.vh*.45});if(off.length)cands=off}
     const i=pick(cands);lastSpot=i;let kind=isSanta?'santa':pick(['elf','deer','cat']);if(SP[i].t==='win'&&kind==='deer')kind='cat';if(SP[i].t==='run'&&kind==='cat')kind='elf';
-    events.push({i,kind,t:0,up:upTime()*(SP[i].t==='run'?1.25:1),snapped:false});if(isSanta)jingle();else T2(660,0,.08,.03,'triangle')}
+    events.push({i,kind,t:0,up:upTime()*(SP[i].t==='run'?1.25:1),snapped:false});if(isSanta){if(!(window.SFXB&&SFXB.play('21B')))jingle()}else{if(!(window.SFXB&&SFXB.play('21C')))T2(660,0,.08,.03,'triangle')}}
   function jingle(){[1568,1760,1976,1760].forEach((f,k)=>T2(f,k*.07,.12,.035,'triangle'))}
   function prog(e){const r=.35,s=.3;if(e.t<r)return e.t/r;if(e.t<r+e.up)return 1;return Math.max(0,1-(e.t-r-e.up)/s)}
   function runX(e){const s=SP[e.i],k=clamp((e.t-.2)/(e.up+.3),0,1);return lerp(s.x0,s.x1,(e.i%2)?1-k:k)}
@@ -285,16 +285,16 @@ NEW[6]={title:'Catch Santa on Camera',type:'Snap',icon:'gift',startLabel:'Start 
     ctx.beginPath();ctx.moveTo(-40,-14);ctx.quadraticCurveTo(-42,12,-20,14);ctx.lineTo(36,14);ctx.quadraticCurveTo(44,0,40,-8);ctx.lineTo(10,-8);ctx.lineTo(4,-22);ctx.closePath();ctx.fillStyle='#c8312f';ctx.fill();ink6(ctx,2);ctx.strokeStyle='#e9bf4a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-34,20);ctx.lineTo(42,20);ctx.quadraticCurveTo(52,20,50,10);ctx.stroke();
     ctx.fillStyle='#d8473e';ctx.beginPath();ctx.arc(-8,-24,10,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-6,-20,7,0,Math.PI);ctx.fill();ctx.fillStyle='#d8473e';ctx.beginPath();ctx.moveTo(-15,-30);ctx.lineTo(-2,-46);ctx.lineTo(0,-30);ctx.fill();ctx.fillStyle='#8a5a34';ctx.beginPath();ctx.ellipse(-28,-20,12,10,0,0,6.283);ctx.fill();ctx.restore()}
   function snap(){if(state!=='play'||T<1.2)return;if(film<=0){say('Out of film!','#ffd0d0');return}
-    film--;flash=1;shake=.25;noise(.07,.25,'highpass',2500);T2(1400,0,.04,.03,'square');T2(700,.05,.05,.025,'square');
+    film--;flash=1;shake=.25;if(!(window.SFXB&&SFXB.play('21A'))){noise(.07,.25,'highpass',2500);T2(1400,0,.04,.03,'square');T2(700,.05,.05,.025,'square');}
     const v=view();let best=null,bd=1e9,label,col,good=0,focus=null;
     const sp=sleighPos();if(sp&&!sleigh.snapped){const dx=(sp[0]-cam.x)/(v.vw/2),dy=(sp[1]-cam.y)/(v.vh/2);if(Math.abs(dx)<.85&&Math.abs(dy)<.85){sleigh.snapped=true;focus=sp;if(speed>650){soft++;pts+=2;label='Blurry sleigh!';col='#ffe9a8';good=1}else{sleighs++;pts+=5;label='The sleigh! +5';col='#a8ffc0';good=3;sfx.win?sfx.win():sfx.good()}}}
     if(!focus){for(const e of events){if(e.snapped||prog(e)<.12)continue;const [hx,hy]=headPos(e);const dx=(hx-cam.x)/(v.vw/2),dy=(hy-cam.y)/(v.vh/2);if(Math.abs(dx)>.92||Math.abs(dy)>.92)continue;const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=e}}
       if(best&&best.kind==='santa'&&bd>.75){label='Missed him! Aim at Santa';col='#dfe8ff';best=null;bd=1e9;sfx.pop()}
       else if(!best){label='Just snow!';col='#dfe8ff'}
-      else if(best.kind!=='santa'){best.snapped=true;oops++;pts=Math.max(0,pts-1);label={elf:'That’s an elf!',deer:'A reindeer!',cat:'Only the cat!'}[best.kind];col='#ffd0d0';sfx.bad();focus=headPos(best)}
+      else if(best.kind!=='santa'){best.snapped=true;oops++;pts=Math.max(0,pts-1);label={elf:'That’s an elf!',deer:'A reindeer!',cat:'Only the cat!'}[best.kind];col='#ffd0d0';if(!(window.SFXB&&SFXB.play('21E')))sfx.bad();focus=headPos(best)}
       else{best.snapped=true;focus=headPos(best);best.t=Math.max(best.t,.35+best.up-.05);const k=prog(best),blur=speed>450||k<.75;
         if(blur){soft++;pts+=1;label=k<.75?'Too soon, half a Santa!':'Blurry! Hold still';col='#ffe9a8';good=1}else if(bd<.3){sharp++;pts+=3;label='Perfect shot!';col='#a8ffc0';good=3}else{sharp++;pts+=2;label='Got him!';col='#c8ffd0';good=2}
-        if(good>1)sfx.good();else sfx.pop()}}
+        if(!(window.SFXB&&SFXB.play('21D'))){if(good>1)sfx.good();else sfx.pop()}}}
     // keep a crop of the frame around the subject as a real photo
     const pc=document.createElement('canvas');pc.width=360;pc.height=270;const px=pc.getContext('2d');const dpr=C.c.width/C.w;let [fx0,fy0]=focus?toScreen(focus[0],focus[1]+30):[C.w/2,C.h/2];const cw=Math.min(C.w,C.h)*.62,ch=cw*.75;fx0=clamp(fx0,cw/2,C.w-cw/2);fy0=clamp(fy0,ch/2,C.h-ch/2);
     if(good===1)px.filter='blur(3px)';try{px.drawImage(C.c,(fx0-cw/2)*dpr,(fy0-ch/2)*dpr,cw*dpr,ch*dpr,0,0,360,270)}catch(e){}
@@ -330,7 +330,7 @@ NEW[6]={title:'Catch Santa on Camera',type:'Snap',icon:'gift',startLabel:'Start 
    vel.x=lerp(vel.x,ax*V.vw*.8,Math.min(1,dt*6));vel.y=lerp(vel.y,ay*V.vw*.8,Math.min(1,dt*6));cam.x+=vel.x*dt;cam.y+=vel.y*dt;clampCam();
    speed=lerp(speed,Math.hypot(cam.x-v0.x,cam.y-v0.y)/Math.max(dt,1e-3),Math.min(1,dt*10));
    if(state==='play'&&T>0){next-=dt;if(next<=0){const santaDue=R()<.62||events.every(e=>e.kind!=='santa')&&R()<.8;spawn(santaDue);if(T>14&&R()<.4)spawn(!santaDue);next=lerp(2.4,1.3,clamp(T/TIME,0,1))+R()*.6}
-     nextSleigh-=dt;if(nextSleigh<=0&&!sleigh){const d=R()<.5?1:-1,cx=cam.x*PAR+FP;sleigh={x0:cx-d*900,x1:cx+d*1400,y:140+R()*160,t:0,dur:5.5,snapped:false};nextSleigh=18+R()*8;[523,659,784,1047].forEach((f,k)=>T2(f,k*.1,.25,.03,'triangle'))}}
+     nextSleigh-=dt;if(nextSleigh<=0&&!sleigh){const d=R()<.5?1:-1,cx=cam.x*PAR+FP;sleigh={x0:cx-d*900,x1:cx+d*1400,y:140+R()*160,t:0,dur:5.5,snapped:false};nextSleigh=18+R()*8;if(!(window.SFXB&&SFXB.play('21F'))){[523,659,784,1047].forEach((f,k)=>T2(f,k*.1,.25,.03,'triangle'))}}}
    if(sleigh){sleigh.t+=dt;if(sleigh.t>sleigh.dur)sleigh=null}
    for(const e of events)e.t+=dt;events=events.filter(e=>e.t<.35+e.up+.32);
    if(state==='play'&&(T>=TIME||film<=0)){state='done';api.later(()=>{state='album';albumT=0;const b=api.btn('See our score','green',()=>{api.end({stars:pts>=22?3:pts>=11?2:pts>0?1:0,title:pts>=22?'Santa spotters!':pts>=11?'Say cheese, Santa!':'Sneaky Santa!',text:`You took <b>${sharp}</b> sharp Santa photo${sharp===1?'':'s'}${sleighs?` and caught the sleigh${sleighs>1?` ${sleighs} times`:''}`:''}${soft?`, plus ${soft} blurry one${soft===1?'':'s'}`:''}${oops?`, and ${oops} of the wrong visitor`:''}. That’s <b>${pts}</b> point${pts===1?'':'s'}!`})});const row=el('div','tk-row');row.append(b);api.stage.append(row);setTimeout(()=>b.focus({preventScroll:true}),60)},1400)}
@@ -810,20 +810,20 @@ NEW[2]={title:'Trap the Burglars',type:'Puzzle',icon:'gift',startLabel:'Set the 
   function usedIds(){return placed.map(i=>pt[i])}
   function pickNext(){const u=usedIds();if(slots[selK]&&!u.includes(slots[selK]))return;const k=slots.findIndex(id=>!u.includes(id));selK=k<0?0:k}
   function showGo(){if(goBtn){goBtn.__row.remove();goBtn=null}if(phase!=='place')return;const row=el('div','tk-row tp-tray');const u=usedIds();
-    slots.forEach((id,k)=>{const used=u.includes(id),on=!used&&k===selK;const c=api.btn(TR2[id].name+(used?' ✓':''),'ghost tp-trap'+(on?' sel':'')+(used?' used':''),()=>{if(used){const i=placed.find(i=>pt[i]===id);toggle(i)}else{selK=k;sfx.pop();showGo()}});c.setAttribute('aria-pressed',on?'true':'false');const cv=document.createElement('canvas');cv.width=96;cv.height=96;cv.className='tp-ico';const x=cv.getContext('2d');x.translate(48,id==='tinsel'?62:66);x.scale(1.25,1.25);drawTrapX(x,id,1.2,-1,null,true);c.prepend(cv);row.append(c)});
+    slots.forEach((id,k)=>{const used=u.includes(id),on=!used&&k===selK;const c=api.btn(TR2[id].name+(used?' ✓':''),'ghost tp-trap'+(on?' sel':'')+(used?' used':''),()=>{if(used){const i=placed.find(i=>pt[i]===id);toggle(i)}else{selK=k;if(!(window.SFXB&&SFXB.play('9A')))sfx.pop();showGo()}});c.setAttribute('aria-pressed',on?'true':'false');const cv=document.createElement('canvas');cv.width=96;cv.height=96;cv.className='tp-ico';const x=cv.getContext('2d');x.translate(48,id==='tinsel'?62:66);x.scale(1.25,1.25);drawTrapX(x,id,1.2,-1,null,true);c.prepend(cv);row.append(c)});
     const b=api.btn(placed.length?(placed.length<MAXT?`Go! (${placed.length} of ${MAXT})`:'Go!'):'Go!','green',()=>{if(placed.length)run()});b.disabled=!placed.length;b.style.opacity=placed.length?1:.5;row.append(b);api.stage.append(row);b.__row=row;goBtn=b;reserve=Math.max(reserve,row.getBoundingClientRect().height+10);if(placed.length>=MAXT)setTimeout(()=>goBtn&&goBtn.focus({preventScroll:true}),40)}
   function toggle(i){if(phase!=='place'||i==null)return;const s=H3.spots[i];const [x,y]=P(s.x,s.y);const k=placed.indexOf(i);
     if(k>=0){placed.splice(k,1);delete pt[i];sfx.pop();pickNext();showGo();return}
-    if(s.lit){fx.add(x,y-G.TW*.5,'Too bright! They’d see it','#ffe0a0');sfx.bad();return}
+    if(s.lit){fx.add(x,y-G.TW*.5,'Too bright! They’d see it','#ffe0a0');if(!(window.SFXB&&SFXB.play('9C')))sfx.bad();return}
     const id=slots[selK];if(!id||usedIds().includes(id)){fx.add(x,y,'No traps left!','#ffd0d0');sfx.bad();return}
-    placed.push(i);pt[i]=id;sfx.good();poofs.push({x,y:y-G.TW*.2,a:1,gold:1});pickNext();showGo()}
-  function run(){phase='run';PT=0;if(goBtn){goBtn.__row.remove();goBtn=null}T2(392,0,.2,.04,'triangle');T2(330,.22,.3,.04,'triangle');banner={t:'Here they come…',s:'Tap a burglar to throw a snowball!',a:2.4}}
+    placed.push(i);pt[i]=id;if(!(window.SFXB&&SFXB.play('9B')))sfx.good();poofs.push({x,y:y-G.TW*.2,a:1,gold:1});pickNext();showGo()}
+  function run(){phase='run';PT=0;if(goBtn){goBtn.__row.remove();goBtn=null}if(!(window.SFXB&&SFXB.play('9D'))){T2(392,0,.2,.04,'triangle');T2(330,.22,.3,.04,'triangle')}banner={t:'Here they come…',s:'Tap a burglar to throw a snowball!',a:2.4}}
   function throwAt(b){if(phase!=='run')return;if(snow<=0){const [x,y]=P(b.x,b.y,1.9);fx.add(x,y,'No snowballs left','#dfe8ff');return}snow--;
-    const lead=b.state==='walk'?b.speed*.5:0;const q=polyAt(b.p,clamp(b.s+lead,0,b.L));const [x1,y1]=P(q.x,q.y,.9);balls.push({x0:C.w/2,y0:C.h+G.TW*.5,x1,y1,qx:q.x,qy:q.y,t:0,dur:.5,target:b});noise(.1,.1,'bandpass',600)}
+    const lead=b.state==='walk'?b.speed*.5:0;const q=polyAt(b.p,clamp(b.s+lead,0,b.L));const [x1,y1]=P(q.x,q.y,.9);balls.push({x0:C.w/2,y0:C.h+G.TW*.5,x1,y1,qx:q.x,qy:q.y,t:0,dur:.5,target:b});if(!(window.SFXB&&SFXB.play('9E',1,.9+Math.random()*.2)))noise(.1,.1,'bandpass',600)}
   function landBall(o){const b=o.target;const hit=b.state!=='gone'&&b.state!=='flee'&&!b.hidden&&Math.hypot(b.x-o.qx,b.y-o.qy)<.6;
-    poofs.push({x:o.x1,y:o.y1,a:1});if(hit){b.bonk++;bonks++;if(!['slip','stuck','wrap','splat'].includes(b.state)){b.state='stun';b.st=0}b.dizzy=true;say(b,'Oof!','#fff');sfx.pop();noise(.15,.22,'lowpass',600);checkFlee(b)}else fx.add(o.x1,o.y1,'Missed!','#dfe8ff')}
-  function trapSound(id){if(id==='jack'){[300,420,560,420].forEach((f,i)=>T2(f,i*.05,.08,.06,'square'))}else if(id==='train'){T2(880,0,.14,.05,'square');T2(660,.15,.22,.05,'square');noise(.3,.18,'lowpass',500)}else if(id==='tinsel'){[1200,1500,1800,2200].forEach((f,i)=>T2(f,i*.06,.25,.04))}else if(id==='pudding'){T2(500,0,.08,.04,'triangle');setTimeout(()=>noise(.25,.28,'lowpass',380),300)}else noise(.25,.22,'lowpass',500)}
-  function checkFlee(b){if(b.bonk>=3&&b.state!=='flee'&&b.state!=='gone'){b.state='flee';b.st=0;b.dizzy=false;b.sack=false;b.fall=0;b.torch=false;say(b,pick(['Run for it!','I’m out of here!','This house is haunted!']),'#c8ffd0');sfx.good()}}
+    poofs.push({x:o.x1,y:o.y1,a:1});if(hit){b.bonk++;bonks++;if(!['slip','stuck','wrap','splat'].includes(b.state)){b.state='stun';b.st=0}b.dizzy=true;say(b,'Oof!','#fff');if(!(window.SFXB&&SFXB.play('9F'))){sfx.pop();noise(.15,.22,'lowpass',600);}checkFlee(b)}else fx.add(o.x1,o.y1,'Missed!','#dfe8ff')}
+  function trapSound(id){if(window.SFXB&&SFXB.play({jack:'9G',train:'9H',tinsel:'9I',pudding:'9J'}[id]||'9K'))return;if(id==='jack'){[300,420,560,420].forEach((f,i)=>T2(f,i*.05,.08,.06,'square'))}else if(id==='train'){T2(880,0,.14,.05,'square');T2(660,.15,.22,.05,'square');noise(.3,.18,'lowpass',500)}else if(id==='tinsel'){[1200,1500,1800,2200].forEach((f,i)=>T2(f,i*.06,.25,.04))}else if(id==='pudding'){T2(500,0,.08,.04,'triangle');setTimeout(()=>noise(.25,.28,'lowpass',380),300)}else noise(.25,.22,'lowpass',500)}
+  function checkFlee(b){if(b.bonk>=3&&b.state!=='flee'&&b.state!=='gone'){b.state='flee';b.st=0;b.dizzy=false;b.sack=false;b.fall=0;b.torch=false;say(b,pick(['Run for it!','I’m out of here!','This house is haunted!']),'#c8ffd0');if(!(window.SFXB&&SFXB.play('9L')))sfx.good()}}
   function hitTest(x,y){if(phase==='place'){let best=-1,bd=1e9;const rs=routeSpots();H3.spots.forEach((s,i)=>{if(!rs.has(i))return;const [sx,sy]=P(s.x,s.y);const d=Math.hypot(sx-x,(sy-y)*1.6);if(d<bd){bd=d;best=i}});if(bd<Math.max(34,G.TW*.7))toggle(best)}
     else if(phase==='run'){let best=null,bd=1e9;for(const b of bur){if(b.hidden||b.state==='gone'||b.state==='flee'||b.state==='escape')continue;const [sx,sy]=P(b.x,b.y,.9);const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=b}}if(best&&bd<Math.max(70,G.TW*1.4))throwAt(best)}}
   api.on(C.c,'pointerdown',e=>{if(phase==='intro')return;const [x,y]=C.pos(e);hitTest(x,y)});
@@ -836,14 +836,14 @@ NEW[2]={title:'Trap the Burglars',type:'Puzzle',icon:'gift',startLabel:'Set the 
     for(const k in doorOpen){const want=bur.some(b=>b.ent===k&&!b.hidden&&b.s<1.6&&b.state!=='gone')||bur.some(b=>b.ent===k&&b.state==='flee'&&b.s<1.8);doorOpen[k]=clamp(doorOpen[k]+(want?dt*3:-dt*2),0,1)}
     for(const b of bur){b.st+=dt;
       if(phase!=='run'){b.moving=false;b.hidden=true;pos(b);continue}
-      if(b.state==='wait'){if(PT>b.delay){b.state='walk';b.st=0;b.hidden=false;if(b.ent==='chimney'){b.state='drop';b.z=2.4;b.sooty=true;T2(220,0,.25,.05,'sawtooth')}else{noise(.2,.1,'bandpass',300)}}else{pos(b);continue}}
+      if(b.state==='wait'){if(PT>b.delay){b.state='walk';b.st=0;b.hidden=false;if(b.ent==='chimney'){b.state='drop';b.z=2.4;b.sooty=true;if(!(window.SFXB&&SFXB.play('9N')))T2(220,0,.25,.05,'sawtooth')}else{noise(.2,.1,'bandpass',300)}}else{pos(b);continue}}
       if(b.state==='drop'){b.z=Math.max(0,b.z-dt*5);if(b.z<=0){b.state='walk';soot.push({x:b.x,y:b.y,a:1});say(b,'*cough*','#fff')}pos(b);continue}
       if(b.state==='walk'){b.moving=true;b.torch=false;b.ph+=dt*9;b.s+=b.speed*dt;
         for(const tr of b.traps){if(!placed.includes(tr.i)||b.used.has(tr.i)||sprung.has(tr.i))continue;const ahead=tr.s-b.s;const id=pt[tr.i],ty=TR2[id];
           if(ahead<ty.reach&&ahead>-.05){b.used.add(tr.i);sprung.add(tr.i);sprT[tr.i]={t0:T,b};b.trapHit=tr.i;b.bonk+=2;bonks++;b.st=0;b.moving=false;b.face0=b.face;
             b.state=id==='taffy'?'stuck':id==='tinsel'?'wrap':id==='pudding'?'splat':'slip';b.fallTo=id==='train'?-1.35:1.35;b.flip=id==='train';b.knock=id==='jack';
             say(b,ty.say,'#fff');sfx.good();trapSound(id);break}}
-        if(b.s>=b.L){b.state='steal';b.st=0;b.moving=false;presents=Math.max(0,presents-1);say(b,'Got one!','#ffd0d0');sfx.bad()}}
+        if(b.s>=b.L){b.state='steal';b.st=0;b.moving=false;presents=Math.max(0,presents-1);say(b,'Got one!','#ffd0d0');if(!(window.SFXB&&SFXB.play('9M')))sfx.bad()}}
       else if(b.state==='spot'){b.torch=b.st<.9;if(b.st>1.0){b.state='walk';b.torch=false}}
       else if(b.state==='slip'){const F=b.fallTo||1.35,st=b.st;
         if(b.flip&&st<.6){const k=st/.6;b.fall=lerp(0,F-6.283,k);b.z=Math.sin(Math.PI*k)*.55}

@@ -137,7 +137,7 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
       wx+=gap+(last.k==='fort'||last.k==='birds'?.5:0);i++}}
   // controls: UP lifts the legs, DOWN ducks (keys, or the two big arrow pads on screen)
   let upH=false,dnH=false;
-  const setUp=d=>{if(d&&!upH&&st==='go'){tuckT=.4;beep(700,0,.06,.03,'triangle')}upH=d;if(d)dnH=false};
+  const setUp=d=>{if(d&&!upH&&st==='go'){tuckT=.4;if(!(window.SFXB&&SFXB.play('10D')))beep(700,0,.06,.03,'triangle')}upH=d;if(d)dnH=false};
   const setDn=d=>{if(d&&!dnH&&st==='go'){beep(420,0,.06,.03,'triangle')}dnH=d;if(d){upH=false;tuckT=0}};
   const pads=el('div','zpads');const mk=(cls,lab,fn)=>{const b=el('button','zpad '+cls,lab);b.type='button';b.tabIndex=-1;
     const on=e=>{e.preventDefault();fn(true);b.classList.add('on')},off=()=>{fn(false);b.classList.remove('on')};
@@ -155,9 +155,9 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
   let G={};
   api.loop((dt,now)=>{const w=C.w,h=Math.min(C.h,C.w*1.1),H=h,oy=C.h-h;pickT+=dt;T+=dt;
    // speed: whoosh down the line, slow into the treehouse
-   if(st==='ready'&&T>1.6){st='go';beep(520,0,.2,.05,'triangle');beep(780,.1,.3,.05,'triangle')}
+   if(st==='ready'&&T>1.6){st='go';if(!(window.SFXB&&SFXB.play('10A'))){beep(520,0,.2,.05,'triangle');beep(780,.1,.3,.05,'triangle')}}
    if(st==='go'){const pr=clamp(x/LEN,0,1);let target=lerp(.5,.78,pr);if(x>END-2)target=Math.max(.12,(END-x)*.4);if(inv>.8)target*=.6;v=lerp(v,target,dt*1.5);x+=v*dt;
-     if(x>=END-.01){x=END;st='land';doneT=T;sfx.win();sp.burst(w*.3,h*.3,30,'255,226,120',2)}}
+     if(x>=END-.01){x=END;st='land';doneT=T;if(!(window.SFXB&&SFXB.play('10E')))sfx.win();sp.burst(w*.3,h*.3,30,'255,226,120',2)}}
    if(st==='land'&&T-doneT>2.4&&!G.ended){G.ended=1;const s=hits<=1&&bells>=12?3:hits<=3?2:1;api.end({stars:s,title:`${rider.name} made it to the treehouse!`,text:`<b>${bells}</b> bells grabbed and <b>${hits}</b> bump${hits===1?'':'s'} on the way. Who’s next on the zip line?`})}
    // tuck and duck
    tuckT=Math.max(0,tuckT-dt);const ducking=dnH&&st==='go';pads.hidden=st!=='go';
@@ -184,7 +184,7 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
    const RX=w*.3,bw=H*.045;
    const strap=H*(.14+duck*.12)+(st==='land'?H*.0:0);let barY=cy(RX)+strap;if(st==='land'){barY=lerp(barY,platY-H*.31,clamp((T-doneT)/.6,0,1))}
    const RH=H*.27,gyR=barY+RH*1.07;const feet=gyR-tuck*RH*.3,head=gyR-RH*1.0;
-   const hit=(what)=>{if(inv>0||st!=='go')return;hits++;inv=1.3;spinV+=14*(R()<.5?-1:1);flash=.25;sfx.bad();pt.add(RX,head-H*.05,pick(['Bonk!','Oof!','Whoops!']),'#ffd0d0');beep(180,0,.2,.06,'square')};
+   const hit=(what)=>{if(inv>0||st!=='go')return;hits++;inv=1.3;spinV+=14*(R()<.5?-1:1);flash=.25;if(!(window.SFXB&&SFXB.play('10B')))sfx.bad();pt.add(RX,head-H*.05,pick(['Bonk!','Oof!','Whoops!']),'#ffd0d0');if(!window.SFXB)beep(180,0,.2,.06,'square')};
    for(const o of obs){const ox=SX(o.x);if(ox<-H*.6||ox>w+H*.8)continue;
      if(o.k==='snowman'){const top=snowmanDraw(ctx,ox,gy(ox)+H*.01,H*.4,o.sc,T);if(Math.abs(ox-RX)<bw+H*.08&&feet>top+H*.012)hit(o)}
      if(o.k==='fence'){const top=h*.5;fenceDraw(ctx,ox,gy(ox)+H*.01,top,H*.3);if(Math.abs(ox-RX)<bw+H*.14&&feet>top+H*.01)hit(o)}
@@ -198,7 +198,7 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
      else birdDraw(ctx,fx,fy+Math.sin(T*4+f.ph)*H*.01,H*.06,T,f.ph);
      if(!f.hit&&Math.abs(fx-RX)<bw+H*.02&&fy+H*.025>head&&fy-H*.025<feet){f.hit=true;hit(f);if(f.k==='ball'){sp.burst(fx,fy,10,'255,255,255',1)}}}
    // bells
-   for(const b of bl){if(b.got)continue;const bx=SX(b.x),by=b.y*h;if(bx<-H*.1||bx>w+H*.1)continue;bellDraw(ctx,bx,by,H*.03,T+b.x);if(st==='go'&&Math.abs(bx-RX)<bw+H*.025&&by>head-H*.02&&by<feet+H*.02){b.got=true;bells++;sp.burst(bx,by,10);pt.add(bx,by-H*.05,'+1');beep(1320,0,.12,.05,'triangle');beep(1760,.05,.15,.04,'triangle')}}
+   for(const b of bl){if(b.got)continue;const bx=SX(b.x),by=b.y*h;if(bx<-H*.1||bx>w+H*.1)continue;bellDraw(ctx,bx,by,H*.03,T+b.x);if(st==='go'&&Math.abs(bx-RX)<bw+H*.025&&by>head-H*.02&&by<feet+H*.02){b.got=true;bells++;sp.burst(bx,by,10);pt.add(bx,by-H*.05,'+1');if(!(window.SFXB&&SFXB.play('10C'))){beep(1320,0,.12,.05,'triangle');beep(1760,.05,.15,.04,'triangle')}}}
    // trolley, strap, bar, rider
    const trX=RX,trY=cy(RX);swing+=(-v*.0)*dt;const ang=clamp(-v*.12+spin*.1+swing,-.6,.6);
    ctx.save();ctx.translate(trX,trY);ctx.fillStyle='#8a8a96';ctx.beginPath();ctx.roundRect(-H*.03,-H*.012,H*.06,H*.03,H*.008);ctx.fill();ctx.fillStyle='#c99a3e';ctx.beginPath();ctx.arc(-H*.014,-H*.004,H*.011,0,6.283);ctx.arc(H*.014,-H*.004,H*.011,0,6.283);ctx.fill();
@@ -317,9 +317,9 @@ NEW[14]={title:'Letter Sorting Chute',type:'Sorting',icon:'star',startLabel:'Ope
   const chuteAt=k=>{const g=geo();return[lerp(g.A[0],g.B[0],k),lerp(g.A[1],g.B[1],k)]};
   function spawn(){const gold=T>goldDue&&R()<.5;if(gold)goldDue=T+rnd(10,16);let c=(R()*3)|0;if(c===lastC&&R()<.5)c=(c+1+((R()*2)|0))%3;lastC=c;letters.push({c,gold,k:-.08,v:0,from:pick(FAM_NAMES),rot:rnd(-.1,.1),wob:R()*6})}
   function sortTo(i){const L=letters[0];if(!L||L.k<.97||done||T<1.6)return;letters.shift();const g=geo();const[x,y]=chuteAt(L.k);
-    flying.push({L,i,x0:g.slot[0],y0:g.slot[1],t:0,dur:.42,ok:L.gold||L.c===i});sfx.tick()}
+    flying.push({L,i,x0:g.slot[0],y0:g.slot[1],t:0,dur:.42,ok:L.gold||L.c===i});if(!(window.SFXB&&SFXB.play('5A',1,.92+Math.random()*.16)))sfx.tick()}
   function land(f){const g=geo(),[sx,sy]=g.sack[f.i];if(f.ok){sorted++;streak++;best=Math.max(best,streak);fills[f.i]++;bulge[f.i]=1;const bonus=f.L.gold?3:streak>0&&streak%5===0?1:0;sorted+=bonus;
-      sp.burst(sx,sy-g.s*.9,f.L.gold?18:9,f.L.gold?'255,214,90':'255,240,190');pt.add(sx,sy-g.s*1.2,f.L.gold?'Golden! +4':bonus?`${streak} in a row! +1`:'+1');beep(660+fills[f.i]%5*80,0,.15,.06,'triangle');beep(990,.05,.2,.04,'triangle')}
+      sp.burst(sx,sy-g.s*.9,f.L.gold?18:9,f.L.gold?'255,214,90':'255,240,190');pt.add(sx,sy-g.s*1.2,f.L.gold?'Golden! +4':bonus?`${streak} in a row! +1`:'+1');if(!(window.SFXB&&SFXB.play('5B',1,1+fills[f.i]%5*.04))){beep(660+fills[f.i]%5*80,0,.15,.06,'triangle');beep(990,.05,.2,.04,'triangle')}}
     else{oops++;streak=0;shake[f.i]=1;sfx.bad();pt.add(sx,sy-g.s*1.2,'Wrong sack!','#ffd0d0');
       // the sack spits it back onto the chute
       f.L.k=.6;f.L.v=0;f.L.spit=1;letters.unshift(f.L)}}
@@ -623,18 +623,18 @@ NEW[15]={title:'Memory Match',type:'Memory',icon:'stocking',startLabel:'Deal the
      b.dataset.k=k;b.setAttribute('aria-label','Card '+(i+1));b.style.setProperty('--dx',rnd(-40,40)+'vw');b.style.setProperty('--dy','60vh');b.style.setProperty('--dr',rnd(-90,90)+'deg');
      cropTo(api,b.querySelector('canvas'),k,Math.max(cell,120));if(bu)b.querySelector('.back').style.backgroundImage=`url(${bu})`;grid.append(b);return b});
    let lock=true,up=[],turns=0,found=0,streak=0;api.score('Turns 0');
-   btns.forEach((b,i)=>api.later(()=>{b.classList.remove('deal');beep(500+i*30,0,.05,.03,'triangle')},120+i*55));
+   btns.forEach((b,i)=>api.later(()=>{b.classList.remove('deal');if(window.SFXB){if(i===0)SFXB.play('16A')}else beep(500+i*30,0,.05,.03,'triangle')},120+i*55));
    const tDeal=200+btns.length*55+400,peek=pairs<=6?3800:pairs<=8?3200:3600;
    const say=(s,pop=true)=>{msg.textContent=s;if(pop){msg.classList.remove('pop');void msg.offsetWidth;msg.classList.add('pop')}};
    api.later(()=>{say('Quick, have a peek…');btns.forEach((b,i)=>api.later(()=>{b.classList.add('up');sfx.tick()},i*25))},tDeal);
    api.later(()=>{btns.forEach(b=>b.classList.remove('up'));say('Find the pairs!');lock=false;btns[0].focus({preventScroll:true})},tDeal+peek);
-   btns.forEach(b=>{b.onclick=()=>{if(lock||b.classList.contains('up')||b.classList.contains('done'))return;b.classList.add('up');beep(900,0,.08,.05,'triangle');beep(1200,.04,.06,.03,'triangle');up.push(b);
+   btns.forEach(b=>{b.onclick=()=>{if(lock||b.classList.contains('up')||b.classList.contains('done'))return;b.classList.add('up');if(!(window.SFXB&&SFXB.play('16B'))){beep(900,0,.08,.05,'triangle');beep(1200,.04,.06,.03,'triangle')}up.push(b);
      if(up.length<2)return;turns++;api.score('Turns '+turns);const[a,c]=up;up=[];
-     if(a.dataset.k===c.dataset.k){found++;streak++;lock=true;api.later(()=>{a.classList.add('done');c.classList.add('done');sfx.good();GKIT.sparkleOn&&(GKIT.sparkleOn(a),GKIT.sparkleOn(c));
+     if(a.dataset.k===c.dataset.k){found++;streak++;lock=true;api.later(()=>{a.classList.add('done');c.classList.add('done');if(!(window.SFXB&&SFXB.play('16C')))sfx.good();GKIT.sparkleOn&&(GKIT.sparkleOn(a),GKIT.sparkleOn(c));
         say(CARDS[a.dataset.k][0]+'!'+(streak>=3?`  ${streak} in a row!`:streak===2?'  Two in a row!':''));lock=false;
         if(found===pairs){lock=true;api.later(()=>{say('All matched!');btns.forEach((x,i)=>api.later(()=>x.classList.add('wave'),i*40));sfx.win()},500);
           const g=turns<=pairs*1.6?3:turns<=pairs*2.3?2:1;api.later(()=>api.end({stars:g,title:g===3?'What memories!':'All matched!',text:`Your family matched all ${pairs} pairs in <b>${turns}</b> turns.${g<3?' Can you do it in fewer?':''}`}),2400)}},420)}
-     else{streak=0;lock=true;api.later(()=>{a.classList.add('no');c.classList.add('no');beep(260,0,.15,.04,'triangle')},450);api.later(()=>{a.classList.remove('up','no');c.classList.remove('up','no');lock=false},1150)}}})}
+     else{streak=0;lock=true;api.later(()=>{a.classList.add('no');c.classList.add('no');if(!(window.SFXB&&SFXB.play('16D')))beep(260,0,.15,.04,'triangle')},450);api.later(()=>{a.classList.remove('up','no');c.classList.remove('up','no');lock=false},1150)}}})}
  }};
 
 /* ===================== Door 16: Twin-Knob Sketch (scrape a picture into a frosted window) ===================== */
@@ -685,7 +685,7 @@ NEW[16]={title:'Twin-Knob Sketch',type:'2 players',icon:'candle',startLabel:'Fro
   function replay(){for(let i=1;i<trail.length;i++)scrape([trail[i-1][0]*G.u,trail[i-1][1]*G.u],[trail[i][0]*G.u,trail[i][1]*G.u])}
   function movePen(dx,dy){if(state!=='draw')return;const o=pen.slice();pen[0]=clamp(pen[0]+dx,G.u*.02,G.pw-G.u*.02);pen[1]=clamp(pen[1]+dy,G.u*.02,G.ph-G.u*.02);
     if(Math.hypot(pen[0]-o[0],pen[1]-o[1])>.01){scrape(o,pen);const L=trail[trail.length-1];if(Math.hypot(pen[0]/G.u-L[0],pen[1]/G.u-L[1])>.004)trail.push([pen[0]/G.u,pen[1]/G.u]);
-      tick+=Math.hypot(pen[0]-o[0],pen[1]-o[1]);if(tick>G.u*.03){tick=0;beep(rnd(1700,2100),0,.025,.012,'square')}}}
+      tick+=Math.hypot(pen[0]-o[0],pen[1]-o[1]);if(tick>G.u*.03){tick=0;if(!(window.SFXB&&SFXB.every('13A',.5,.55,.9+Math.random()*.2)))beep(rnd(1700,2100),0,.025,.012,'square')}}}
   // knobs: turn in circles, or hold one side
   const grabs=new Map();
   api.on(C.c,'pointerdown',e=>{const p=C.pos(e);G.k.forEach(([kx,ky],i)=>{if(Math.hypot(p[0]-kx,p[1]-ky)<G.r*1.6){grabs.set(e.pointerId,{i,last:Math.atan2(p[1]-ky,p[0]-kx),p,rot:-1});try{C.c.setPointerCapture(e.pointerId)}catch(_){}}})});
@@ -697,7 +697,7 @@ NEW[16]={title:'Twin-Knob Sketch',type:'2 players',icon:'candle',startLabel:'Fro
     if(d&&(k==='Enter'||k===' ')){if(state==='draw'){judge();return true}if(state==='judge'){nextBtn.click();return true}}return false});
   // buttons
   const doneBtn=api.btn('Done!','green small',()=>judge());doneBtn.style.cssText='position:absolute;z-index:3';doneBtn.hidden=true;
-  const nextBtn=api.btn('Next picture','',()=>{if(round<2){round++;state='shake';stT=0;shaken=false;nextBtn.hidden=true;beep(300,0,.3,.05,'triangle');beep(240,.08,.3,.04,'triangle')}else finish()});nextBtn.style.cssText='position:absolute;z-index:3';nextBtn.hidden=true;
+  const nextBtn=api.btn('Next picture','',()=>{if(round<2){round++;state='shake';stT=0;shaken=false;nextBtn.hidden=true;if(!(window.SFXB&&SFXB.play('13B'))){beep(300,0,.3,.05,'triangle');beep(240,.08,.3,.04,'triangle')}}else finish()});nextBtn.style.cssText='position:absolute;z-index:3';nextBtn.hidden=true;
   api.stage.append(doneBtn,nextBtn);
   const placeBtns=()=>{doneBtn.style.right=(G.w-G.px-G.pw+G.u*.03)+'px';doneBtn.style.top=(G.py+G.u*.03)+'px';nextBtn.style.left='50%';nextBtn.style.transform='translateX(-50%)';nextBtn.style.top=(G.py+G.ph*.72)+'px'};
   function judge(){if(state!=='draw')return;state='judge';stT=0;doneBtn.hidden=true;const P=PICS[order[round]].p;

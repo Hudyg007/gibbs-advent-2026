@@ -105,7 +105,7 @@ GAMES[1]={title:'Snowflake Jar',type:'Catch',icon:'snowflake',
     const s=clamp(u*(it.kind==='star'?9:it.kind==='coal'?7:7.5),26,78)*it.sz,ix=it.x*w+(it.kind==='flake'?Math.sin(it.sw)*u*it.amp:0),iy=it.y*h;
     if(Math.abs(ix-jx)<mouthW+s*.25&&iy>mouthY-s*.3&&iy<mouthY+js*.25){items.splice(i,1);
      if(it.kind==='coal'){streak=0;soot=1;bump=1;shake=1;score=Math.max(0,score-2);fx.add(ix,mouthY,'-2','#c8c8d8');sfx.bad();continue}
-     streak++;best=Math.max(best,streak);caught++;const p=(it.kind==='star'?3:1)*(streak>=5?2:1);score+=p;fx.add(ix,mouthY-u*2,'+'+p,p>1?'#ffe27a':null);p>1?sfx.good():sfx.pop();
+     streak++;best=Math.max(best,streak);caught++;const p=(it.kind==='star'?3:1)*(streak>=5?2:1);score+=p;fx.add(ix,mouthY-u*2,'+'+p,p>1?'#ffe27a':null);if(!(window.SFXB&&SFXB.play(it.kind==='star'?'1B':'1A',1,it.kind==='star'?1:.92+Math.random()*.16))){p>1?sfx.good():sfx.pop()}
      if(streak===5){fx.add(jx,mouthY-u*10,'Sparkle streak!','#bff3ff')}continue}
     if(it.y>1.1){if(it.kind!=='coal'&&iy>gy-u*3)streak=0;items.splice(i,1);continue}
     if(it.kind==='flake')ctx.drawImage(flakes[it.var],ix-s/2,iy-s/2,s,s);else if(it.kind==='star'){ctx.save();ctx.translate(ix,iy);ctx.rotate(it.r*.3);const gl=ctx.createRadialGradient(0,0,0,0,0,s);gl.addColorStop(0,'rgba(255,225,120,.55)');gl.addColorStop(1,'rgba(255,225,120,0)');ctx.fillStyle=gl;ctx.fillRect(-s,-s,s*2,s*2);ctx.fillStyle='#ffd34e';ctx.strokeStyle='#b07a10';ctx.lineWidth=2;star5(ctx,0,0,s*.42);ctx.fill();ctx.stroke();ctx.restore()}
@@ -184,7 +184,7 @@ GAMES[7]={title:'Stack the Presents',type:'Timing',icon:'gift',
     const k=KINDS[kind],b=bw();return{kind,w:b*rnd(...k.w),h:b*rnd(...k.h),grip:k.grip,wrap:pick(WRAPS)}};
   let hold=newBox(),next=newBox();
   const hookX=()=>C.w/2+Math.sin(sw)*C.w*.3;
-  const drop=()=>{if(falling||done||T<1.6)return;falling={...hold,x:hookX(),y:C.h*.16-cam,vy:0,rot:Math.cos(sw)*.08};hold=next;next=newBox();sfx.tick()};
+  const drop=()=>{if(falling||done||T<1.6)return;falling={...hold,x:hookX(),y:C.h*.16-cam,vy:0,rot:Math.cos(sw)*.08};hold=next;if(!(window.SFXB&&SFXB.play('19A'))){next=newBox();sfx.tick()}};
   api.on(C.c,'pointerdown',drop);api.key((e,down)=>{if(e.key==='Enter'||e.key===' '){if(down)drop();return true}});
   /* ---- painters for the funny shapes; all drawn centred in a w×h box ---- */
   function bow(x,y,s,col){ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x-s*.5,y,s*.55,s*.32,-.5,0,6.283);ctx.ellipse(x+s*.5,y,s*.55,s*.32,.5,0,6.283);ctx.fill();ctx.beginPath();ctx.arc(x,y,s*.22,0,6.283);ctx.fill();
@@ -232,9 +232,9 @@ GAMES[7]={title:'Stack the Presents',type:'Timing',icon:'gift',
    if(falling){falling.vy+=dt*h*3.2;falling.y+=falling.vy*dt;const f=falling;
     if(f.y+f.h/2>=topY){const under=n?stack[n-1]:{x:w/2,w:bw()*1.5,grip:1};const off=f.x-under.x;const reach=(under.w*under.grip+f.w*f.grip)/2*.78;
      if(Math.abs(off)<reach){const perfect=Math.abs(off)<under.w*.06;stack.push({...f,top:topY-f.h,x:perfect?under.x:f.x,rot:perfect?0:off/under.w*.06});
-       if(perfect){combo++;score+=10+combo*5;lean=Math.max(0,lean-.4);msg={t:0,s:combo>1?`Perfect ×${combo}!`:'Perfect!'};sfx.good()}else{combo=0;score+=10;lean=Math.min(3,lean+Math.abs(off)/under.w*1.2);sfx.pop()}
+       if(perfect){combo++;score+=10+combo*5;lean=Math.max(0,lean-.4);msg={t:0,s:combo>1?`Perfect ×${combo}!`:'Perfect!'};if(!(window.SFXB&&SFXB.play('19B')))sfx.good()}else{combo=0;score+=10;lean=Math.min(3,lean+Math.abs(off)/under.w*1.2);if(!(window.SFXB&&SFXB.play('19C')))sfx.pop()}
        if(!perfect&&stack.length%5===0){msg={t:0,s:pick(['Wow!','So high!','Steady…','Amazing!'])};sfx.good()}}
-     else{lost.push({...f,vx:Math.sign(off)*w*.25,vr:Math.sign(off)*3,rot:0});lives--;combo=0;sfx.bad();if(lives<=0){done=true;api.later(()=>api.end({stars:stack.length>=20?3:stack.length>=10?2:stack.length>0?1:0,title:stack.length>=20?'Tower of presents!':'Nice stacking!',text:`You stacked <b>${stack.length}</b> present${stack.length===1?'':'s'} for a score of <b>${score}</b>. Can your family beat it?`}),900)}}
+     else{lost.push({...f,vx:Math.sign(off)*w*.25,vr:Math.sign(off)*3,rot:0});lives--;combo=0;if(!(window.SFXB&&SFXB.play('19D')))sfx.bad();if(lives<=0){done=true;api.later(()=>api.end({stars:stack.length>=20?3:stack.length>=10?2:stack.length>0?1:0,title:stack.length>=20?'Tower of presents!':'Nice stacking!',text:`You stacked <b>${stack.length}</b> present${stack.length===1?'':'s'} for a score of <b>${score}</b>. Can your family beat it?`}),900)}}
      falling=null}else drawItem(f,f.x,f.y,f.rot)}
    for(let i=lost.length-1;i>=0;i--){const b=lost[i];b.vy+=dt*h*2.6;b.y+=b.vy*dt;b.x+=b.vx*dt;b.rot+=b.vr*dt;drawItem(b,b.x,b.y,b.rot);if(b.y-cam>h+200)lost.splice(i,1)}
    ctx.restore();
