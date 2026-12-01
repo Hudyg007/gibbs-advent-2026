@@ -23,7 +23,9 @@ const DUR={jump:2.6,spin:2.4,wave:2.6};
 const ORDER=['jump','spin','wave'];
 let fx=[],msgs=[],marks=[];
 function say(text,x,y){msgs.push({t:0,text,x,y})}
-function trick(kind){if(M.state!=='glide')return false;M.state=kind||ORDER[M.next++%ORDER.length];M.st=0;M.done=0;
+const sfx=(id,v)=>{if(M.snd&&window.SFXB)SFXB.play(id,v)};   // sound thread: real recordings (sfx/M2-M5, V10 glide); only for tricks started by a tap
+function trick(kind){if(M.state!=='glide')return false;M.state=kind||ORDER[M.next++%ORDER.length];M.st=0;M.done=0;M.air=0;M.snd=!kind;
+  if(M.state==='jump')sfx('V10',.7);if(M.state==='spin')sfx('M3');if(M.state==='wave')sfx('M5');
   if(M.state==='wave'){FAMILY.byId.mattia.st.wave=2.6;say('Hi!',M.px,M.py-M.s*1.3);for(let i=0;i<5;i++)fx.push({k:'heart',x:M.px+M.face*M.s*.28,y:M.py-M.s*.85,t:-i*.28,dx:(Math.random()-.5)*1.2})}
   return true}
 function softDot(px,py,r,a){const gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2)}
@@ -44,11 +46,11 @@ function step(dt){T+=dt;M.st+=dt;const P=FAMILY.byId.mattia;if(P.st.wave>0)P.st.
   let speed=1.15,o=null,lift=0;const s=M.s;
   if(M.state==='jump'){const t=M.st;                // crouch, take off with two turns in the air, land with a spray of ice, ta-da
     if(t<.35){speed=.9;o={pose:'skate',arms:'swing',crouch:ez(t/.35)*.45}}
-    else if(t<1.05){const k=(t-.35)/.7;speed=.9;lift=Math.sin(k*Math.PI)*s*.32;const a=ez(k)*Math.PI*4;o=spinPose(a)}
+    else if(t<1.05){if(!M.air){M.air=1;sfx('M3',.8)}const k=(t-.35)/.7;speed=.9;lift=Math.sin(k*Math.PI)*s*.32;const a=ez(k)*Math.PI*4;o=spinPose(a)}
     else if(t<1.3){const k=(t-1.05)/.25;speed=.7;o={pose:'skate',arms:'swing',crouch:Math.sin(k*Math.PI)*.4};
-      if(!M.done){M.done=1;for(let i=0;i<9;i++)fx.push({k:'puff',x:M.px,y:M.py,t:0,a:Math.PI+.15+i/8*(Math.PI-.3)})}}
+      if(!M.done){M.done=1;sfx('M2');for(let i=0;i<9;i++)fx.push({k:'puff',x:M.px,y:M.py,t:0,a:Math.PI+.15+i/8*(Math.PI-.3)})}}
     else{const k=(t-1.3)/(DUR.jump-1.3);speed=.75;o={pose:'stand',expr:'happy',lean:-.14*Math.sin(Math.min(1,k*1.5)*Math.PI)};
-      if(M.done===1){M.done=2;say('Ta-da!',M.px,M.py-s*1.3);P.st.wave=1.2}}}
+      if(M.done===1){M.done=2;sfx('M4');say('Ta-da!',M.px,M.py-s*1.3);P.st.wave=1.2}}}
   if(M.state==='spin'){const k=M.st/DUR.spin;speed=Math.max(.05,1-k*4)*1.15;   // a show-off spin on the spot, sparkle ring round her
     M.ang=3.2*Math.PI*2*ez(Math.min(1,k));o=spinPose(M.ang);
     if(k>.97&&!M.done){M.done=1;say('Wheee!',M.px,M.py-s*1.3)}}
