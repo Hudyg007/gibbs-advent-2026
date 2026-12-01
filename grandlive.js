@@ -3,7 +3,7 @@
    window.GRANDLIVE = { frame(ctx, toScreen, sc, dt), tap(sx, sy) -> bool, slip() }
      toScreen(u, y) -> [px, py] for village painting coords (0..1 of 2752x1536); sc = the village figure scale.
    They walk slowly along the route Hudson painted, from the Toys shop down the main road and out along one of its two forks,
-   stop at each end to look around. Tap them: Meme slips in the snow and Papa catches her (Hudson's idea, Dec 1). */
+   stop at each end to look around. Tap them: Meme slips and lands in the snow, and Papa pulls her back up (Hudson's idea, Dec 1). */
 (function(){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,ez=k=>k*k*(3-2*k);
 const INK='#2a1d14';
@@ -19,8 +19,8 @@ const RLc=new Map();function routeLen(R){if(RLc.has(R))return RLc.get(R);const d
 function along(t){const R=ROUTES[G.r],{d,L}=routeLen(R);const s=clamp(t,0,1)*L;let i=1;while(i<d.length-1&&d[i]<s)i++;const k=(s-d[i-1])/Math.max(1e-6,d[i]-d[i-1]);return[lerp(R[i-1][0],R[i][0],k),lerp(R[i-1][1],R[i][1],k)]}
 
 const G={r:0,t:.02,dir:1,sp:9,pause:0,look:0,gag:-1,T:0,box:null,prints:[],puffs:[],msgs:[]};
-const GAG=3.6; // seconds the slip-and-catch gag lasts
-const CUE={slip:.3,catch:1.05}; // when Meme's foot goes and when Papa catches her (index.html plays the slip sound on the first)
+const GAG=4.3; // seconds the slip gag lasts
+const CUE={slip:.3,land:1.0,pull:2.3}; // her foot goes, she lands in the snow, Papa pulls her up (index.html plays the sounds on the first two)
 function people(){if(!window.FAMILY||!FAMILY.byId.papa)return null;return[FAMILY.byId.papa,FAMILY.byId.meme]}
 function slip(){if(G.gag>=0)return;G.gag=0;G.said={}}
 const K=(t,a,b)=>clamp((t-a)/(b-a),0,1);
@@ -37,28 +37,34 @@ function frame(ctx,toScreen,sc,dt){const M=people();if(!M)return;G.T+=dt;const T
   FAMILY.use(ctx);
   for(let i=G.prints.length-1;i>=0;i--){const p=G.prints[i];p.a-=dt*.12;if(p.a<=0){G.prints.splice(i,1);continue}const [px,py]=toScreen(p.x,p.y);ctx.fillStyle=`rgba(120,140,175,${p.a*.35})`;ctx.beginPath();ctx.ellipse(px,py,sc*1.1,sc*.45,0,0,6.283);ctx.fill()}
   const [px,py]=toScreen(c[0],c[1]);const H0=sc*sizeAt(c[1])*1.05/.93;
-  const gap=H0*(gag?.42:.27); // Papa on the left, Meme on the right
+  const gap=H0*(gag?.46:.27); // Papa on the left, Meme on the right
   const xs=[px-gap/2,px+gap/2];
   if(walking&&Math.random()<dt*3)G.prints.push({x:c[0],y:c[1]+.002,a:1});
-  /* the gag: Meme's foot slides out in the snow, she tips back with arms flailing, Papa grabs her, holds her, and pulls her back up; then they laugh */
+  /* the gag (Hudson, Dec 1): Meme's foot slides out in the snow, she windmills and lands on her bottom, Papa bends down,
+     takes her hand in both of his and pulls her back up; then they laugh. Times in seconds. */
   let mo=null,po=null;
-  if(gag){const fallK=K(g,.7,1.0),upK=K(g,1.9,2.5),hold=g>=1.0&&g<1.9;
-    const drop=.38*ez(fallK)*(1-ez(upK)),bounce=hold?Math.sin((g-1)*14)*.04*Math.max(0,1-(g-1)*2.5):0;
+  if(gag){const fallK=K(g,.7,CUE.land),upK=K(g,CUE.pull,2.9),reachK=ez(K(g,1.15,1.75))*(1-ez(K(g,CUE.pull,2.9))),offerK=ez(K(g,1.4,1.8));
     if(g<CUE.slip)mo={face:1,noBall:true};
     else if(g<.7)mo={face:1,noBall:true,pose:'hit',k:.2+K(g,CUE.slip,.7)*.4,expr:'o',lean:Math.sin(g*24)*.1-K(g,CUE.slip,.7)*.08}; // windmilling arms, wobbling
-    else mo={face:1,noBall:true,pose:upK<1?'fall':'stand',drop,lean:(-.08-.32*ez(fallK))*(1-ez(upK))+bounce,expr:g<2.3?'o':'happy'};
-    const reachK=ez(K(g,.55,1.0))*(1-ez(K(g,2.4,2.9)));
-    po={face:1,noBall:true,lean:.12*reachK,expr:g<.6?null:g<1.1?'o':'happy',
-      hands:reachK>.05?[[lerp(-.12,.25,reachK),lerp(.47,.52,reachK),-1],[lerp(.12,.33,reachK),lerp(.47,.66,reachK),-1]]:null};
-    // snow kicked up where her foot slid
+    else if(g<CUE.land)mo={face:1,noBall:true,pose:'fall',drop:ez(fallK),lean:-.12-.25*ez(fallK),expr:'shut'};           // feet shoot out, down she goes
+    else if(g<CUE.pull)mo={face:1,noBall:true,pose:'sit',k:1,expr:g<1.5?'dizzy':'happy',lean:-.06+Math.sin((g-CUE.land)*18)*.05*Math.max(0,1-(g-CUE.land)*3),
+      hands:offerK>0?[[lerp(-.16,-.24,offerK),lerp(.3,.42,offerK),1],null]:null};                                           // bump, then she holds her hand up to him
+    else if(upK<1)mo={face:1,noBall:true,pose:'fall',drop:1-ez(upK),lean:-.2*(1-ez(upK)),expr:'o',hands:[[-.24,lerp(.42,.5,ez(upK)),1],null]}; // up she comes
+    else mo={face:1,noBall:true,expr:'happy'};
+    po={face:1,noBall:true,crouch:.45*reachK,lean:.14*reachK-.06*Math.sin(upK*Math.PI),expr:g<.7?null:g<1.3?'o':'happy',grabK:reachK>.05||(upK>0&&upK<1)};
+    // snow kicked up where her foot slid, and a poof when she lands
     if(g>=CUE.slip&&!G.said.puff){G.said.puff=1;for(let i=0;i<8;i++)G.puffs.push({x:xs[1]+H0*.05,y:py,vx:(.4+Math.random())*H0*.9,vy:-(.3+Math.random()*.6)*H0*.8,t:0})}
+    if(g>=CUE.land&&!G.said.land){G.said.land=1;for(let i=0;i<12;i++){const a=Math.PI+i/11*Math.PI;G.puffs.push({x:xs[1],y:py,vx:Math.cos(a)*H0*.7,vy:Math.sin(a)*H0*.5,t:0})}}
     if(g>=CUE.slip&&!G.said.a){G.said.a=1;G.msgs.push({text:'Whoa!',who:1,t:0})}
-    if(g>=CUE.catch&&!G.said.b){G.said.b=1;G.msgs.push({text:'Got you!',who:0,t:0})}
-    if(g>=2.5&&!G.said.c){G.said.c=1;G.msgs.push({text:'Ha ha!',who:2,t:0})}}
+    if(g>=1.6&&!G.said.b){G.said.b=1;G.msgs.push({text:'Up you get!',who:0,t:0})}
+    if(g>=3&&!G.said.c){G.said.c=1;G.msgs.push({text:'Ha ha!',who:2,t:0})}}
   let Lb=1e9,Rb=-1e9,Tp=1e9,Bt=-1e9;const out=[];
-  // Meme is drawn after Papa: his arm through hers sits behind her, and during the catch she tips back into his hands
-  [0,1].forEach(i=>{const S=M[i],H=H0*S.ht,x=xs[i];let o;
-    if(gag)o=i===0?po:mo;
+  // walking: Meme is drawn after Papa so his arm through hers sits behind her. Gag: Meme first, so Papa's hands can find hers and close over them
+  (gag?[1,0]:[0,1]).forEach(i=>{const S=M[i],H=H0*S.ht,x=xs[i];let o;
+    if(gag){o=i===0?po:mo;
+      if(i===0&&po.grabK&&out[1]&&mo.hands){const hw=out[1].handL,L=po.lean||0,dx=hw[0]-x,dy=hw[1]-py;   // her raised hand, in his body frame (undo his lean)
+        const lx=dx*Math.cos(-L)-dy*Math.sin(-L),ly=dx*Math.sin(-L)+dy*Math.cos(-L);
+        o={...po,hands:[[lx/H-.015,-ly/H+.02,1],[lx/H+.01,-ly/H-.01,-1]]}}}
     else{const face=cf;
       // Papa's inner hand hooks through Meme's arm. Hands are in H units in the body's own frame (mirrored by face)
       const inner=(i===0?1:-1)*face;const hand=[.15*inner,.5,inner>0?-1:1];
