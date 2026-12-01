@@ -44,6 +44,7 @@ body.zoomed .spot{opacity:0;pointer-events:none}
 body.zoomed .panel{opacity:0;pointer-events:none}
 body.intro .panel,body.intro .spot{opacity:0;pointer-events:none}
 #introFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;color-scheme:dark}
+body.video #tod{display:none!important}
 #tod{right:max(16px,env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));padding:6px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100vw - 32px)}
 #tod button{font:500 13px/1 var(--ui);color:#fff;background:none;border:0;border-radius:999px;padding:8px 11px;cursor:pointer}
 #tod button[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
@@ -246,7 +247,7 @@ const TOD={ // grading of the night painting + how much glow/life to show
   morning:{bright:1.3,sat:.8,lift:.05,tint:[1.12,.97,.9,.5],keep:.35,glow:.25,stars:0,birds:1,people:1,pw:1,pmix:0,oc0:1.04,oc1:.99,oc2:.95,os:.88,pr:1.05,pg:.99,pb:.93,sky:.9,t0:.74,t1:.82,t2:.92,b0:.96,b1:.88,b2:.8},
   day:{bright:1.38,sat:.75,lift:.06,tint:[1.0,1.02,1.06,.4],keep:.15,glow:.08,stars:0,birds:1,people:1,pw:1,oc0:1.02,oc1:1.02,oc2:1.03,os:.86,pmix:0,pr:1,pg:1,pb:1,sky:.9,t0:.7,t1:.82,t2:.93,b0:.86,b1:.9,b2:.94}};
 const autoTod=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h>=6.5&&h<9.5?'morning':h>=9.5&&h<15.8?'day':h>=15.8&&h<17.6?'dusk':'night'};
-let todKey='auto',cur={...TOD[autoTod()],tint:[...TOD[autoTod()].tint]},from=null,to=null,todT=1;
+let todKey=/live/.test(location.hash)?'auto':'day',cur={...TOD[autoTod()],tint:[...TOD[autoTod()].tint]},from=null,to=null,todT=1;
 function setTod(k){todKey=k;document.querySelectorAll('#tod button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k));from={...cur,tint:[...cur.tint]};to=TOD[k==='auto'?autoTod():k];todT=0}
 document.querySelectorAll('#tod button').forEach(b=>b.onclick=()=>setTod(b.dataset.t));
 setInterval(()=>{if(todKey==='auto'&&to!==TOD[autoTod()])setTod('auto')},60000);
@@ -595,7 +596,7 @@ const carol=()=>{const N={C:262,D:294,E:330,F:349,G:392,B:247};const seq=[['G',3
 const toast=document.getElementById('toast');let tt;function say(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),Math.max(2400,m.length*65))}
 
 /* ---------- frame loop ---------- */
-setTod('auto');let last=performance.now(),T=0;
+setTod(todKey);let last=performance.now(),T=0;
 // #focus=snowman: a close-up that replays one animation, used for preview links
 {const fm=location.hash.match(/focus=(\w+)/);if(fm&&fm[1]==='snowman'){const go=()=>{if(!ready||!window.SNOWPATCH)return setTimeout(go,300);Object.assign(cam,{cx:S1+760/2752,cy:1270/1536,z:Math.max(3,vw<700?3.6:4)});clampCam(cam);home={...cam};
   SNOWPATCH.S.next=1e9;setTimeout(()=>SNOWPATCH.start(),1500);setInterval(()=>SNOWPATCH.start(),9000)};go()}}
@@ -603,7 +604,7 @@ let perfAvg=1/30,perfT=0;
 let introBlend=false,warmed=false;
 /* ---------- video village ---------- */
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
-const VTODS=window.VIDEO_TODS||['night','dusk','day','morning'];
+const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
 function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
