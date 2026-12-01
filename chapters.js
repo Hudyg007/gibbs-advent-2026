@@ -16,8 +16,8 @@ if(REORDER&&window.GAMES&&!window.GAMES_RAW){const RAW=window.GAMES;window.GAMES
 
 /* ---------- chapter data ---------- */
 const CH=[
- {id:'pro',kick:'Prologue',short:'Prologue',title:'Our Story Begins',tag:'A Christmas in twenty-four doors.',quote:'',credit:'',days:[1],c:'#f2c46a'},
- {id:'polar',kick:'Chapter One',short:'Ch. 1',title:'The Polar Express',tag:'One night train. One golden ticket. Next stop, the North Pole.',quote:'“All aboard!”',credit:'Inspired by the 2004 film',days:[2,3,4,5,6],c:'#e8b84a'},
+ {id:'pro',kick:'Prologue',short:'Prologue',title:'Our Story Begins',tag:'A Christmas in twenty-four doors.',quote:'',credit:'',days:[],c:'#f2c46a'},
+ {id:'polar',kick:'Chapter One',short:'Ch. 1',title:'The Polar Express',tag:'One night train. One golden ticket. Next stop, the North Pole.',quote:'“All aboard!”',credit:'Inspired by the 2004 film',days:[1,2,3,4,5,6],c:'#e8b84a'},
  {id:'home',kick:'Chapter Two',short:'Ch. 2',title:'Home Alone',tag:'One house. Two burglars. Zero grown-ups.',quote:'“This is my house. I have to defend it.”',credit:'Inspired by the 1990 film',days:[7,8,9,10],c:'#e0353d'},
  {id:'elf',kick:'Chapter Three',short:'Ch. 3',title:'Elf',tag:'Raised at the North Pole. Totally lost in the big city.',quote:'“Son of a nutcracker!”',credit:'Inspired by the 2003 film',days:[11,12,13,14],c:'#45b14f'},
  {id:'int',kick:'Intermission',short:'Interval',title:'Intermission',tag:'Stretch your legs and top up the cocoa. The show resumes shortly.',quote:'',credit:'',days:[15,16],c:'#d9a441'},
@@ -25,7 +25,7 @@ const CH=[
  {id:'chron',kick:'Chapter Five',short:'Ch. 5',title:'The Christmas Chronicles',tag:'Two kids, one camera, and a Santa who needs a hand.',quote:'',credit:'Inspired by the 2018 film',days:[21,22,23,24],c:'#d23a3a'}];
 /* without the new order, chapters follow the movie of each original door */
 if(!REORDER){const by={pro:[1,4,15],polar:[3,5,8,14,18],home:[2,13,19,20],elf:[9,16,17,22],int:[],grinch:[7,10,21,23],chron:[6,11,12,24]};CH.forEach(c=>c.days=by[c.id]);CH[4].days=[];}
-const NOD={1:'The first snow falls on the village.',2:'Hot chocolate is served in the dining car.',3:'The train slides off the rails onto a frozen lake.',4:'A golden ticket escapes out of the window.',5:'At the North Pole, the letters to Santa pile up.',6:'On the way home, the conductor punches one word into every ticket.',
+const NOD={1:'Christmas Eve. The first snow falls while we wait for the train.',2:'Hot chocolate is served in the dining car.',3:'The train slides off the rails onto a frozen lake.',4:'A golden ticket escapes out of the window.',5:'At the North Pole, the letters to Santa pile up.',6:'On the way home, the conductor punches one word into every ticket.',
  7:'Home alone, someone has to do the shopping.',8:'Make the burglars think the house is full of guests.',9:'They’re coming tonight. Booby-trap the house!',10:'Escape to the treehouse on the zip line.',
  11:'An elf in the big city learns about traffic. The hard way.',12:'Santa’s coming! Decorate everything overnight.',13:'An all-night masterpiece on a two-knob drawing board.',14:'The four main food groups: candy, candy canes, candy corn and syrup.',
  15:'Out on the frozen lake while the reels are changed.',16:'How much can you remember from the story so far?',
