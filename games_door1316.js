@@ -124,7 +124,7 @@ function treehouseDraw(ctx,x,ground,platY,s,t){ // giant pine trunk, a cosy hut 
   // flag
   ctx.strokeStyle='#3b2414';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx,platY-hh-s*.36);ctx.lineTo(hx,platY-hh-s*.6);ctx.stroke();ctx.fillStyle='#c62f3a';ctx.beginPath();ctx.moveTo(hx,platY-hh-s*.6);ctx.quadraticCurveTo(hx+s*.12,platY-hh-s*.56+Math.sin(t*5)*s*.02,hx+s*.2,platY-hh-s*.53);ctx.lineTo(hx,platY-hh-s*.47);ctx.fill()}
 NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose your rider',againLabel:'Zip again',
- how:'Zip from the house all the way to the treehouse! Press UP to lift your legs over snowmen and fences. Press DOWN to drop low under snowballs and birds. On a phone or tablet, use the big arrow buttons. Grab the golden bells on the way. Take turns: everyone can have a go!',
+ how:'Zip from the house all the way to the treehouse! Press UP to lift your legs over snowmen and fences. Press DOWN to drop low under snowballs and birds. Three bumps and you fall off into the snow! On a phone or tablet, use the big arrow buttons. Grab the golden bells on the way. Take turns: everyone can have a go!',
  start(api){const C=api.canvas(),ctx=C.ctx,sp=sparks(),pt=popText();C.c.style.cursor='default';let rider=null,pickT=0;
   // the world, in units of the screen height
   const LEN=30,END=LEN+1.2;let T=0,st='pick',x=-.15,v=0,hits=0,bells=0,inv=0,spin=0,spinV=0,tuck=0,tuckT=0,duck=0,press=null,holdK=false,downAt=0,doneT=0,swing=0,swingV=0,flash=0;
@@ -158,7 +158,7 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
    if(st==='ready'&&T>1.6){st='go';if(!(window.SFXB&&SFXB.play('10A'))){beep(520,0,.2,.05,'triangle');beep(780,.1,.3,.05,'triangle')}}
    if(st==='go'){const pr=clamp(x/LEN,0,1);let target=lerp(.5,.78,pr);if(x>END-2)target=Math.max(.12,(END-x)*.4);if(inv>.8)target*=.6;v=lerp(v,target,dt*1.5);x+=v*dt;
      if(x>=END-.01){x=END;st='land';doneT=T;if(!(window.SFXB&&SFXB.play('10E')))sfx.win();sp.burst(w*.3,h*.3,30,'255,226,120',2)}}
-   if(st==='land'&&T-doneT>2.4&&!G.ended){G.ended=1;const s=hits<=1&&bells>=12?3:hits<=3?2:1;api.end({stars:s,title:`${rider.name} made it to the treehouse!`,text:`<b>${bells}</b> bells grabbed and <b>${hits}</b> bump${hits===1?'':'s'} on the way. Who’s next on the zip line?`})}
+   if(st==='land'&&T-doneT>2.4&&!G.ended){G.ended=1;const s=hits<=1&&bells>=12?3:hits<=2?2:1;api.end({stars:s,title:`${rider.name} made it to the treehouse!`,text:`<b>${bells}</b> bells grabbed and <b>${hits}</b> bump${hits===1?'':'s'} on the way. Who’s next on the zip line?`})}
    // tuck and duck
    tuckT=Math.max(0,tuckT-dt);const ducking=dnH&&st==='go';pads.hidden=st!=='go';
    tuck=lerp(tuck,(upH||tuckT>0)&&!ducking?1:0,dt*16);duck=lerp(duck,ducking?1:0,dt*10);inv=Math.max(0,inv-dt);flash=Math.max(0,flash-dt);
@@ -184,7 +184,7 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
    const RX=w*.3,bw=H*.045;
    const strap=H*(.14+duck*.12)+(st==='land'?H*.0:0);let barY=cy(RX)+strap;if(st==='land'){barY=lerp(barY,platY-H*.31,clamp((T-doneT)/.6,0,1))}
    const RH=H*.27,gyR=barY+RH*1.07;const feet=gyR-tuck*RH*.3,head=gyR-RH*1.0;
-   const hit=(what)=>{if(inv>0||st!=='go')return;hits++;inv=1.3;spinV+=14*(R()<.5?-1:1);flash=.25;if(!(window.SFXB&&SFXB.play('10B')))sfx.bad();pt.add(RX,head-H*.05,pick(['Bonk!','Oof!','Whoops!']),'#ffd0d0');if(!window.SFXB)beep(180,0,.2,.06,'square')};
+   const hit=(what)=>{if(inv>0||st!=='go')return;hits++;inv=1.3;if(hits>=3){st='fall';G.fallT=T;flash=.3;if(!(window.SFXB&&SFXB.play('10B')))sfx.bad();pt.add(RX,head-H*.05,'Whoaaa!','#ffd0d0');return}spinV+=14*(R()<.5?-1:1);flash=.25;if(!(window.SFXB&&SFXB.play('10B')))sfx.bad();pt.add(RX,head-H*.05,pick(['Bonk!','Oof!','Whoops!']),'#ffd0d0');if(!window.SFXB)beep(180,0,.2,.06,'square')};
    for(const o of obs){const ox=SX(o.x);if(ox<-H*.6||ox>w+H*.8)continue;
      if(o.k==='snowman'){const top=snowmanDraw(ctx,ox,gy(ox)+H*.01,H*.4,o.sc,T);if(Math.abs(ox-RX)<bw+H*.08&&feet>top+H*.012)hit(o)}
      if(o.k==='fence'){const top=h*.5;fenceDraw(ctx,ox,gy(ox)+H*.01,top,H*.3);if(Math.abs(ox-RX)<bw+H*.14&&feet>top+H*.01)hit(o)}
@@ -205,7 +205,8 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
    ctx.rotate(ang);ctx.strokeStyle='#c62f3a';ctx.lineWidth=H*.007;ctx.beginPath();ctx.moveTo(-H*.006,H*.015);ctx.lineTo(-H*.02,barY-trY);ctx.moveTo(H*.006,H*.015);ctx.lineTo(H*.02,barY-trY);ctx.stroke();
    ctx.fillStyle='#7a4a26';ctx.beginPath();ctx.roundRect(-H*.05,barY-trY-H*.006,H*.1,H*.014,H*.006);ctx.fill();
    ctx.translate(0,barY-trY);ctx.rotate(spin*.15);
-   const F=fam();if(rider&&F&&F.byId[rider.id]&&!(inv>0&&Math.floor(T*12)%2&&st==='go')){F.use(ctx);if(G.off==null){const rr=F.drawPerson(F.byId[rider.id],-9999,0,RH,0,{pose:'hang',k:0});G.off=rr&&rr.grip?0-rr.grip[1]:RH*1.07}
+   if(st==='go'||st==='ready'){const M=ctx.getTransform(),dd=C.c.width/C.w;G.rp=[M.e/dd,M.f/dd]}
+   const F=fam();if(st!=='fall'&&rider&&F&&F.byId[rider.id]&&!(inv>0&&Math.floor(T*12)%2&&st==='go')){F.use(ctx);if(G.off==null){const rr=F.drawPerson(F.byId[rider.id],-9999,0,RH,0,{pose:'hang',k:0});G.off=rr&&rr.grip?0-rr.grip[1]:RH*1.07}
      F.drawPerson(F.byId[rider.id],0,G.off,RH,T,{pose:'hang',k:tuck})}
    else if(!F){ctx.fillStyle='#c62f3a';ctx.fillRect(-RH*.08,RH*.1,RH*.16,RH*.5)}
    if(inv>.6){for(let i=0;i<3;i++){const a=T*6+i*2.1;ctx.fillStyle='#ffe27a';star5(ctx,Math.cos(a)*RH*.2,RH*.05+Math.sin(a)*RH*.06,RH*.04);ctx.fill()}}
@@ -218,6 +219,11 @@ NEW[13]={title:'Zip Line Escape',type:'Action',icon:'bell',startLabel:'Choose yo
    if(st!=='pick'){const pk2=clamp(x/END,0,1);const bx=w*.25,bw2=w*.5,by=H*.03;ctx.fillStyle='rgba(10,16,40,.45)';ctx.beginPath();ctx.roundRect(bx,by,bw2,H*.018,H*.01);ctx.fill();ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.roundRect(bx,by,bw2*pk2,H*.018,H*.01);ctx.fill();uiText(ctx,'Treehouse',bx+bw2+H*.01,by+H*.009,H*.025,'#fff3c4','#1a1030','left')}
    if(st==='ready')banner(ctx,T<1?'Ready…':'Go!',w,C.h,T<1?1:1-(T-1)/.6,.62);
    if(st==='go'&&x<3.2){ctx.globalAlpha=clamp(3.2-x,0,1);uiText(ctx,'▲ lift your legs  ·  ▼ duck under',w/2,C.h*.95,clamp(H*.035,13,28));ctx.globalAlpha=1}
+   if(st==='fall'&&G.rp){const ft=T-G.fallT,dd=C.c.width/C.w,F2=fam(),gyS=C.h*.9,k=clamp(ft/.7,0,1),fy=lerp(G.rp[1]+G.off*.5,gyS-RH*.48,k*k),fx=G.rp[0]+ft*H*.06;ctx.save();ctx.setTransform(dd,0,0,dd,0,0);
+     if(F2&&rider){F2.use(ctx);ctx.save();ctx.translate(fx,fy);ctx.rotate(k<1?ft*7:Math.PI*.9);ctx.translate(-fx,-fy);F2.drawPerson(F2.byId[rider.id],fx,fy+RH*.45,RH,T,{pose:'hit',k:Math.min(.9,ft)});ctx.restore()}
+     if(k>=1){if(!G.splat){G.splat=1;sp.burst(fx,gyS-RH*.4,26,'255,255,255',2.2);beep(160,0,.25,.06,'sine')}const mw=RH*.8,mh=RH*.55;const g=ctx.createLinearGradient(0,gyS-mh,0,gyS+mh*.3);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#c9d8ef');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(fx-mw,gyS+mh*.3);ctx.bezierCurveTo(fx-mw*.7,gyS-mh*1.1,fx+mw*.6,gyS-mh*1.2,fx+mw,gyS+mh*.3);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(120,150,200,.5)';ctx.lineWidth=2;ctx.stroke()}
+     ctx.restore();if(ft>.9)banner(ctx,'Into the snowdrift!',w,C.h,Math.min(1,(ft-.9)*2),.3)}
+   if(st==='fall'&&T-G.fallT>3&&!G.ended){G.ended=1;api.end({stars:Math.min(1,bells),title:`${rider.name} fell into a snowdrift!`,text:`Three bumps and down they went, <b>${Math.round(clamp(x/END,0,1)*100)}%</b> of the way to the treehouse, with <b>${bells}</b> bells. Who’s next on the zip line?`})}
    if(st==='land')banner(ctx,'Made it!',w,C.h,Math.min(1,(T-doneT)*2),.3);
    api.score(st==='pick'?'':`Bells ${bells} · Bumps ${hits}`)});
  }};
