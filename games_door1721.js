@@ -31,7 +31,7 @@ function fitter(C){const o={W:1000,H:640,u:1,ox:0,oy:0,tall:false};o.fit=()=>{co
 const BAUBLES=[['#d0283a','#ff8a8a'],['#e3a72f','#fff0a8'],['#2f6fd0','#9cc8ff'],['#c5ced9','#ffffff'],['#2c9257','#9ff0bf'],['#8a4fc8','#e2c2ff']];
 const KINDS=[{k:'ball',c:0,label:'Red bauble'},{k:'ball',c:1,label:'Gold bauble'},{k:'ball',c:2,label:'Blue bauble'},{k:'ball',c:3,label:'Silver bauble'},{k:'ball',c:5,label:'Purple bauble'},
   {k:'cane',label:'Candy cane'},{k:'ginger',label:'Gingerbread'},{k:'bell',label:'Bell'},{k:'bow',label:'Bow'},{k:'flake',label:'Snowflake'},
-  {k:'lights',label:'Fairy lights'},{k:'tinsel',label:'Tinsel'},{k:'star',label:'Star'},{k:'undo',label:'Undo'},{k:'go',label:'Lights on!'}];
+  {k:'lights',label:'Fairy lights'},{k:'tinsel',label:'Tinsel'},{k:'star',label:'Star'},{k:'undo',label:'Undo'},{k:'go',label:'All done? Lights on!'}];
 const LCOL=['#ff4b55','#ffd23f','#4fd1ff','#7dff8a','#ff8be0','#ffa53f'];
 function drawDeco(ctx,d,s,lit,T){ // centred at 0,0 hanging point at top; s = size
   ctx.lineJoin='round';ctx.lineCap='round';const ink='#3b2414';
@@ -219,7 +219,7 @@ GAMES[17]={title:'Decorate the Tree',type:'Creative',icon:'tree',startLabel:'Sta
       else{ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.arc(o.x,o.y,o.r*.92,0,TAU);ctx.fill()}
       const sz=o.r*1.25;ctx.translate(o.x,o.y);
       if(k.k==='undo'){ctx.strokeStyle='#5a3a22';ctx.lineWidth=o.r*.14;ctx.beginPath();ctx.arc(0,o.r*.05,o.r*.42,PI*1.1,PI*2.2);ctx.stroke();ctx.fillStyle='#5a3a22';ctx.beginPath();ctx.moveTo(-o.r*.62,-o.r*.18);ctx.lineTo(-o.r*.2,-o.r*.32);ctx.lineTo(-o.r*.44,o.r*.12);ctx.fill()}
-      else if(k.k==='go'){const g2=ctx.createRadialGradient(0,0,0,0,0,o.r);g2.addColorStop(0,'#fff3a8');g2.addColorStop(1,'#f2b632');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(0,0,o.r*.8,0,TAU);ctx.fill();ctx.fillStyle='#5a3a22';ctx.font=`600 ${o.r*.38}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ON',0,0)}
+      else if(k.k==='go'){const g2=ctx.createRadialGradient(0,0,0,0,0,o.r);g2.addColorStop(0,'#fff3a8');g2.addColorStop(1,'#f2b632');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(0,0,o.r*.8,0,TAU);ctx.fill();ctx.fillStyle='#5a3a22';ctx.font=`600 ${o.r*.3}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('DONE',0,0)}
       else if(k.k==='lights'||k.k==='tinsel'){drawSwag({k:k.k,x:0,y:-o.r*.25,hw:o.r*.65,t:1,ph:1},false,t)}
       else if(k.k==='star')drawDeco(ctx,{k:'star',ph:0},sz*.8,false,t);
       else{ctx.translate(0,-sz*.5);drawDeco(ctx,{k:k.k,c:k.c,ph:i},sz,false,t)}
