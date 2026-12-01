@@ -329,7 +329,7 @@ GAMES[21]={title:'Stocking Slingshot',type:'Aim',icon:'stocking',startLabel:'Sta
       const bx=o.x,byTop=o.y+6;if(p.y>byTop&&p.y<byTop+g.sh*.8&&Math.abs(p.x-bx)<g.sw*.45){p.vx=(p.x<bx?-1:1)*Math.abs(p.vx)*.4+(p.x<bx?-60:60);p.vy*=.3;s.wob=.6;p.bonked=true;if(!(window.SFXB&&SFXB.play('18E')))noise(.12,.05,'lowpass',600);banner(pick(['Bonk!','So close!','Off the side!']),1);break}}
     if(p.dead){proj=null;nextTurn();return}
     // floor / off screen
-    const landY=Math.max(g.floor+20,g.sling[1]-30);if((p.vy>0&&p.y>landY)||p.x<-120||p.x>L.W+120||p.y>L.H+80){if(p.y>landY-30&&p.x>0&&p.x<L.W)debris.push({x:p.x,y:landY-12,c:p.c,rot:p.rot,t:0});if(!(window.SFXB&&SFXB.play('18F')))noise(.2,.08,'lowpass',300);if(!p.bonked)banner(pick(['Missed!','Whoops!','Try again!']),1);proj=null;nextTurn()}}
+    const landY=Math.max(g.floor+20,g.sling[1]-30);if(p.t>7||!isFinite(p.x+p.y)||(p.vy>0&&p.y>landY)||p.x<-120||p.x>L.W+120||p.y>L.H+80){if(p.y>landY-30&&p.x>0&&p.x<L.W)debris.push({x:p.x,y:landY-12,c:p.c,rot:p.rot,t:0});if(!(window.SFXB&&SFXB.play('18F')))noise(.2,.08,'lowpass',300);if(!p.bonked)banner(pick(['Missed!','Whoops!','Try again!']),1);proj=null;nextTurn()}}
   /* painters */
   function room(t){const w=C.w,h=C.h,g=G(),u=L.u,fy=L.oy+g.floor*u;
     const wg=ctx.createLinearGradient(0,0,0,fy);wg.addColorStop(0,'#1f3d33');wg.addColorStop(1,'#2c5444');ctx.fillStyle=wg;ctx.fillRect(0,0,w,fy);
@@ -426,7 +426,7 @@ GAMES[21]={title:'Stocking Slingshot',type:'Aim',icon:'stocking',startLabel:'Sta
   L.fit();makeStock();C.onfit=()=>{const old=L.tall;L.fit();if(old!==L.tall){makeStock();landed.length=0}};
   window.__d21={aim:(a,p)=>{aimA=a;aimP=p;keyAim=true},fire:()=>fire(),get:()=>({shot,pts,state,proj:!!proj,pp:proj&&[Math.round(proj.x),Math.round(proj.y),!!proj.bonked],T,stock:stock.map(s=>({x:s.x,o:opening(s,T)})),sling:sl(),tall:L.tall,L:{W:L.W,H:L.H,u:L.u,ox:L.ox,oy:L.oy},C:{w:C.w,h:C.h}})};
   api.loop(dt=>{T+=dt;const w=C.w,h=C.h,g=G();ctx.clearRect(0,0,w,h);room(T);
-    if(state==='go'){const n=Math.min(40,Math.ceil(dt*240));for(let k=0;k<n&&proj;k++)step(dt/n)}else if(state==='end'){endT+=dt}
+    if(state==='go'&&!proj&&shot>=SHOTS){state='end';endT=0}if(state==='go'){const n=Math.min(40,Math.ceil(dt*240));for(let k=0;k<n&&proj;k++)step(dt/n)}else if(state==='end'){endT+=dt}
     ctx.save();ctx.translate(L.ox,L.oy);ctx.scale(L.u,L.u);sideBits(T);fireplace(T);
     stock.forEach(s=>{s.amp=lerp(s.amp,swingAmp(),dt*.8);drawStocking(s,T)});drawCat(T,dt);
     debris.forEach(d=>{d.t+=dt;ctx.save();ctx.globalAlpha=clamp(2-d.t/2,0,1);ctx.translate(d.x,d.y);ctx.rotate(d.rot);gift(0,0,26,d.c);ctx.restore()});for(let i=debris.length-1;i>=0;i--)if(debris[i].t>4)debris.splice(i,1);

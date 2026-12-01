@@ -1,7 +1,7 @@
 /* Door screens: the storybook frame that every game and treat opens in, the shared game toolkit, and the 24 treats. */
 (function(){
 const css=`
-#game{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,14,32,.55);backdrop-filter:blur(7px) brightness(.8);-webkit-backdrop-filter:blur(7px) brightness(.8);opacity:0;transition:opacity .45s;font-family:var(--ui)}
+#game{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;z-index:20;display:grid;place-items:center;background:rgba(8,14,32,.55);backdrop-filter:blur(7px) brightness(.8);-webkit-backdrop-filter:blur(7px) brightness(.8);opacity:0;transition:opacity .45s;font-family:var(--ui)}
 #game[hidden]{display:none!important}
 #game.show{opacity:1}
 .gbook{position:relative;width:min(1120px,calc(100vw - 20px));height:min(780px,calc(100dvh - 20px));border-radius:20px;padding:clamp(8px,1.4vmin,14px);
