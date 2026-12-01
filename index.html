@@ -603,7 +603,7 @@ let perfAvg=1/30,perfT=0;
 let introBlend=false,warmed=false;
 /* ---------- video village ---------- */
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
-const VTODS=window.VIDEO_TODS||['night'];
+const VTODS=window.VIDEO_TODS||['night','dusk','day','morning'];
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
 function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
