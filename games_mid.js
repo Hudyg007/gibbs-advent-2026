@@ -390,7 +390,7 @@ GAMES[9]={title:'Big City Crosswalk',type:'Dodge',icon:'candy',startLabel:'Letâ€
     // elf on this row (draw in row order so cars in nearer lanes cover him)
     const er=hop?(hop.t<.5?hop.fr:hop.tr):row;
     if(i===er||(hit&&i===0&&hit.t>.6)){let ex,ey,L=r.L,opt={face:-1,walk:false};
-     if(hit){const k=Math.min(1,hit.t/.6);const a=g.ys[hit.r],b=g.ys[0];ex=(col+.5)*g.colW+Math.sin(k*9)*L*.2;ey=lerp(a.y1,b.y1,ease(k))-Math.sin(k*Math.PI)*L*1.6-L*.12;opt={face:1,rot:hit.t<.6?k*12:0,dizzy:hit.t>.6};}
+     if(hit){const k=Math.min(1,hit.t/.6);const a=g.ys[hit.r],b=g.ys[0];ex=lerp(hit.x==null?(col+.5)*g.colW:hit.x,(col+.5)*g.colW,ease(k))+Math.sin(k*9)*L*.2;ey=lerp(a.y1,b.y1,ease(k))-Math.sin(k*Math.PI)*L*1.6-L*.12;opt={face:1,rot:hit.t<.6?k*12:0,dizzy:hit.t>.6};}
      else if(hop){const k=hop.t;const a=g.ys[hop.fr],b=g.ys[hop.tr];ex=lerp((hop.fc+.5)*g.colW,(hop.tc+.5)*g.colW,k);ey=lerp(a.y1,b.y1,k)-Math.sin(k*Math.PI)*L*.5-L*.12;opt.squash=-Math.sin(k*Math.PI)*.6}
      else{ex=(col+.5)*g.colW;ey=r.y1-r.L*.12;opt.squash=Math.max(0,.4-(T%3)*.0)*0}
      shadow(ctx,ex,(hop?lerp(g.ys[hop.fr].y1,g.ys[hop.tr].y1,hop.t):r.y1)-L*.1,L*.25,L*.07);
@@ -402,8 +402,8 @@ GAMES[9]={title:'Big City Crosswalk',type:'Dodge',icon:'candy',startLabel:'Letâ€
    if(party){party.t+=dt;if(party.t<1.6){title(ctx,cross>=3?'Hooray!':`Crossing ${cross} of 3!`,w,h*.6,Math.min(1,party.t*3)*(party.t>1.2?1-(party.t-1.2)/.4:1))}
     else if(!done){party=null;row=0;col=3;fill();placeCanes()}}
    if(hit){hit.t+=dt;if(hit.t>1.6){hit=null}}
-   else if(!party&&go&&(LANES[row]||(hop&&LANES[hop.t<.5?hop.fr:hop.tr]))){const lr=hop?(hop.t<.5?hop.fr:hop.tr):row;const r=g.ys[lr];const [a,b]=elfBox(g);const ex=hop?lerp((hop.fc+.5)*g.colW,(hop.tc+.5)*g.colW,hop.t):(col+.5)*g.colW;
-    for(const v of (traffic[lr]||[])){const vx=v.x*r.L,half=v.len*r.L/2*.92;if(ex+r.L*.25>vx-half&&ex-r.L*.25<vx+half){hit={r:lr,t:0};hop=null;row=0;bumps++;if(!(window.SFXB&&SFXB.play('11B'))){sfx.bad();sfx.note(196,.3);}fx.add(ex,r.y0,'Bonk!','#bfe0ff');break}}}
+   else if(!party&&go&&!(hop&&hop.fr!==hop.tr&&hop.t>.3&&hop.t<.75)&&(LANES[row]||(hop&&LANES[hop.t<.5?hop.fr:hop.tr]))){const lr=hop?(hop.t<.5?hop.fr:hop.tr):row;const r=g.ys[lr];const [a,b]=elfBox(g);const ex=hop?lerp((hop.fc+.5)*g.colW,(hop.tc+.5)*g.colW,hop.t):(col+.5)*g.colW;
+    for(const v of (traffic[lr]||[])){const vx=v.x*r.L,half=v.len*r.L/2*.8;if(ex+r.L*.16>vx-half&&ex-r.L*.16<vx+half){col=clamp(Math.round(ex/g.colW-.5),0,COLS-1);hit={r:lr,t:0,x:ex};hop=null;row=0;bumps++;if(!(window.SFXB&&SFXB.play('11B'))){sfx.bad();sfx.note(196,.3);}fx.add(ex,r.y0,'Bonk!','#bfe0ff');break}}}
    paperGrain(ctx,w,h,.1);readyGo(ctx,w,h,T);
    // side step hints
    if(!done&&T>1.6){ctx.globalAlpha=.55;text(ctx,'â€¹',w*.04,h*.62,clamp(u*8,24,60));text(ctx,'â€º',w*.96,h*.62,clamp(u*8,24,60));ctx.globalAlpha=1}
