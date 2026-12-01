@@ -115,7 +115,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
      and squashed into the space under the head, so arms, knees and hands all still work. */
   const NS=1-.97/S.heads-.02,NH=NS*.56;
   const M=y=>y<=.5?y*NH/.5:y<=.815?NH+(y-.5)/.315*(NS-NH):NS+(y-.815);
-  const bend=pose==='scoop'||pose==='fall'?clamp(pose==='fall'?opts.drop||0:opts.bend||0,0,1):0;const sitDrop=pose==='sit'?M(.47):bend*M(.3); // scoop: crouch down to grab snow
+  const bend=pose==='scoop'||pose==='fall'?clamp(pose==='fall'?opts.drop||0:opts.bend||0,0,1):clamp(opts.crouch||0,0,1);const sitDrop=pose==='sit'?M(.47):bend*M(.3); // scoop: crouch down to grab snow
   const P=(fx,fy)=>[x+fx*H,gy-(M(fy)-sitDrop)*H-hop];
   // ground shadow
   if(pose!=='hang'&&!opts.noShadow){c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x,gy,H*.16*(1-hop/H*3),H*.022,0,0,6.283);c.fill()}
@@ -135,6 +135,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   if(pose==='lie'){const br2=Math.sin(t*1.8)*.004;ftL=P(-.075,.035);ftR=P(.085,.06+br2)} // flat on his back, legs loose
   if(pose==='upset'){const sp=K>.2&&K<.36?Math.sin((K-.2)/.16*Math.PI):0;ftR=P(.07,.035+sp*.09);ftL=P(-.07,.035)} // one big stomp
   if(pose==='hit'){const w=Math.sin(K*14)*(1-K);ftL=P(-.07-w*.03,.035+Math.max(0,w)*.06);ftR=P(.07-w*.03,.035+Math.max(0,-w)*.06)}
+  if(opts.feet){ftL=P(...opts.feet[0]);ftR=P(...opts.feet[1])} // scene-driven feet (body units)
   const TH=(M(.5)-M(.035))/2*1.004,SH=TH;
   const knL=ik(...hipL,...ftL,TH*H,SH*H,1),knR=ik(...hipR,...ftR,TH*H,SH*H,-1);
   if(pose==='sit'){for(const[k2,hp,ft]of[[knL,hipL,ftL],[knR,hipR,ftR]]){k2[0]=(hp[0]+ft[0])/2;k2[1]=Math.min(hp[1],ft[1])-H*.035}}
@@ -147,7 +148,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   let wL=P(-S.sw-.016-sway*.4,.47+(S.football?0:sway)),wR=P(S.sw+.016-sway*.4,.47-sway),sgL=1,sgR=-1;
   if(S.football&&pose==='stand'&&!opts.noBall){wL=P(-.035,.6);sgL=1}
   if(pose==='skate'&&opts.arms!=='swing'){const sw2=Math.sin(t*2.4+S.ph)*.04;wL=P(-S.sw-.15,.64-sw2);wR=P(S.sw+.15,.64+sw2);sgL=-1;sgR=1}
-  if(pose==='skate'&&opts.arms==='swing'){const ph=Math.sin(t*2.4+S.ph);wL=P(-S.sw-.035+ph*.025,.5+ph*.07);wR=P(S.sw+.035+ph*.025,.5-ph*.07);sgL=1;sgR=-1} // confident skater: relaxed arms swing with each push
+  if(pose==='skate'&&opts.arms==='swing'){const ph=Math.sin(t*2.4+S.ph);wL=P(-S.sw-.022+ph*.012,.475+Math.max(0,ph)*.035);wR=P(S.sw+.022+ph*.012,.475+Math.max(0,-ph)*.035);sgL=1;sgR=-1} // confident skater: relaxed arms swing with each push
   if(pose==='spin'){wL=P(-S.sw-.13,.96);wR=P(S.sw+.13,.96);sgL=-1;sgR=1}
   if(pose==='throw'){ // side-on overhand throw with the far (left) arm; the near arm points at the target
     const q=(a,b,c2,k)=>[lerp(lerp(a[0],b[0],k),lerp(b[0],c2[0],k),k),lerp(lerp(a[1],b[1],k),lerp(b[1],c2[1],k),k)];
@@ -170,6 +171,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   if(pose==='hit'){const fl=Math.sin(K*22)*.06*(1-K);wL=P(-S.sw-.1,.9+fl);wR=P(S.sw+.1,.9-fl);sgL=-1;sgR=1}
   if(st.wave>0){const w=st.wave,up=Math.min(1,w*4,(3-w)*3);const wv=Math.sin(t*11)*.035;
     wR=[lerp(wR[0],P(S.sw+.12+wv,.99)[0],up),lerp(wR[1],P(0,.99)[1],up)];sgR=up>.3?1:-1}
+  if(opts.hands){const[a,b]=opts.hands;if(a){wL=[x+a[0]*H,gy-a[1]*H];if(a[2])sgL=a[2]}if(b){wR=[x+b[0]*H,gy-b[1]*H];if(b[2])sgR=b[2]}} // scene-driven hands (H units from the feet, body frame), e.g. holding a shovel
   wL=reach(shL,wL,(UA+FA)*.995);wR=reach(shR,wR,(UA+FA)*.995);
   const elL=ik(...shL,...wL,UA,FA,sgL),elR=ik(...shR,...wR,UA,FA,sgR);
   const hd=S.hair,coat=S.coat;
@@ -209,7 +211,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   wc(body,coat,{g:[...P(-.12,.85),...P(.14,.45)],tex:()=>coatTexture(S,P,shY,hemY)});
   coatDetails(S,P,shY,hemY);
   if(S.football&&pose==='stand'&&!opts.noBall)drawBall(P(0,.62),H);
-  sleeve(shL,elL,wL,coatDk);hand(elL,wL,false);sleeve(shR,elR,wR,coat);hand(elR,wR,true);
+  sleeve(shL,elL,wL,coatDk);hand(elL,wL,false);if(opts.prop)opts.prop(c,wL,wR,H,P);sleeve(shR,elR,wR,coat);hand(elR,wR,true);
   /* --- neck, scarf --- */
   const nk=limb([P(0,shY+.0),neckTop],H*.058*(S.age==='dad'?1.15:1),H*.054,shade(S.skin,-.06),{g:[...P(-.03,shY),...P(.03,shY+.03)],dark:'rgba(140,60,40,.35)'});
   if(S.collar){const cl=pth(P,[['M',-.045,shY+.03],['L',0,shY-.03],['L',.045,shY+.03],['L',.03,shY+.04],['L',0,shY+.0],['L',-.03,shY+.04],['Z']]);wc(cl,S.collar,{lw:.9})}
@@ -300,22 +302,24 @@ function drawBall(p,H){const p2=ell(p[0]+H*.01,p[1],H*.055,H*.033,-.5);wc(p2,'#8
 /* ================= the labradoodle (side view, curly black-and-white coat, red scarf) ================= */
 const DOG={w:'#f7f5f0',b:'#26252b',shade:'rgba(70,90,140,.34)',st:{hop:0,bark:0}};
 function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labradoodle: square build, long legs, deep curly coat
+  /* walk may be an options object: {walk, run, face:-1, pitch (rear up, about the hind feet), drop (crouch), headRot, lookUp, tongue:0, eye:'shut', tail (fixed angle), fp:[[x,y],[x,y]] front feet (u units, body frame: near, far)} */
+  const O=(walk&&typeof walk==='object')?walk:{walk:!!walk};walk=!!(O.walk||O.run);
   const u=D,st=DOG.st;LW=Math.max(.8,D*.014);LITE=FORCE_LITE||D*(c.getTransform?Math.hypot(c.getTransform().a,c.getTransform().b):1)<60;const jump=st.hop>0?Math.sin(st.hop*Math.PI)*D*.3:0;
   c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x,gy,D*.7,D*.07,0,0,6.283);c.fill();
-  c.save();c.translate(x,gy-jump);
-  const br=Math.sin(t*2.2)*.006,ph=t*(walk?8:0);
-  const by=-.6*u+br*u; // body centre
+  c.save();c.translate(x,gy-jump);if(O.face<0)c.scale(-1,1);if(O.pitch){c.translate(-.38*u,0);c.rotate(O.pitch);c.translate(.38*u,0)}
+  const br=Math.sin(t*2.2)*.006,ph=t*(O.run?17:walk?8:0);
+  const by=-.6*u+br*u+(O.drop||0)*u; // body centre
   const shX=.34*u,hpX=-.34*u;
   const gait=[[0,0],[1,Math.PI*.5],[2,Math.PI],[3,Math.PI*1.5]];
-  const leg=(rootX,rootY,footX,pp,col,front)=>{const sw=walk?Math.sin(ph+pp)*.13:0,lift=walk?Math.max(0,Math.cos(ph+pp))*.09:0;
-    const tg=[footX+sw*u,-.05*u-lift*u];const root=[rootX,rootY];const kn=ik(...root,...tg,.24*u,.23*u,front?-1:1);
+  const leg=(rootX,rootY,footX,pp,col,front,fi)=>{const sw=walk?Math.sin(ph+pp)*(O.run?.22:.13):0,lift=walk?Math.max(0,Math.cos(ph+pp))*(O.run?.15:.09):0;
+    const tg=front&&O.fp?[O.fp[fi][0]*u,O.fp[fi][1]*u]:[footX+sw*u,-.05*u-lift*u];const root=[rootX,rootY];const kn=ik(...root,...tg,.24*u,.23*u,front?-1:1);
     const p=limb([root,kn,tg],.22*u,.14*u,col,{g:[root[0]-.1*u,root[1],root[0]+.1*u,tg[1]],dark:DOG.shade});
     c.save();c.clip(p);c.strokeStyle='rgba(90,105,140,.5)';c.lineWidth=LW*.7;for(const f of[.25,.5,.75]){for(const seg of[[root,kn],[kn,tg]]){const m=[lerp(seg[0][0],seg[1][0],f),lerp(seg[0][1],seg[1][1],f)];c.beginPath();c.arc(m[0]+(f-.5)*.04*u,m[1],.03*u,.5,2.9);c.stroke()}}c.restore();
     wc(curly(tg[0]+.035*u,tg[1]+.005*u,.09*u,.05*u,0,9,.007*u),col,{lw:1,dark:DOG.shade,g:[tg[0],tg[1]-.05*u,tg[0],tg[1]+.05*u]})};
   // far legs (in shade)
-  leg(hpX+.02*u,by+.1*u,hpX-.04*u,0,'#d4d7e0',false);leg(shX-.02*u,by+.1*u,shX+.02*u,Math.PI*.5,'#d4d7e0',true);
+  leg(hpX+.02*u,by+.1*u,hpX-.04*u,0,'#d4d7e0',false);leg(shX-.02*u,by+.1*u,shX+.02*u,Math.PI*.5,'#d4d7e0',true,1);
   // tail: a curly plume carried high
-  const wag=Math.sin(t*(walk?14:7))*.3+(st.bark>0?Math.sin(t*25)*.3:0);c.save();c.translate(hpX-.14*u,by-.16*u);c.rotate(-.75+wag);
+  const wag=Math.sin(t*(walk?14:7))*.3+(st.bark>0?Math.sin(t*25)*.3:0);c.save();c.translate(hpX-.14*u,by-.16*u);c.rotate(-.75+(O.tail!==undefined?O.tail:wag));
   for(let k=0;k<4;k++)wc(curly(-k*.025*u,-k*.085*u,.09*u-k*.01*u,.075*u,0,9,.009*u),DOG.w,{g:[10,-k*20-10,-10,-k*20+10],dark:DOG.shade,lw:1.05});c.restore();
   // body with black saddle
   const body=curly(0,by,.52*u,.27*u,-.03,26,.013*u);
@@ -325,10 +329,10 @@ function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labrado
     c.strokeStyle='rgba(100,110,140,.45)';c.lineWidth=LW*.7;for(let i=0;i<30;i++){const a=((i*47)%31)/31*.9-.45,b2=((i*29)%17)/17*.42-.15;c.beginPath();c.arc(a*u,by+b2*u,.026*u,.4+i,2.9+i);c.stroke()}
     c.strokeStyle='rgba(255,255,255,.22)';for(let i=0;i<10;i++){const a=-.3+((i*13)%9)/9*.42,b2=-.26+((i*7)%5)/5*.16;c.beginPath();c.arc(a*u,by+b2*u,.026*u,.4+i,2.9+i);c.stroke()}}});
   // near legs
-  leg(hpX+.08*u,by+.13*u,hpX+.06*u,Math.PI,DOG.w,false);leg(shX+.04*u,by+.13*u,shX+.1*u,Math.PI*1.5,DOG.w,true);
+  leg(hpX+.08*u,by+.13*u,hpX+.06*u,Math.PI,DOG.w,false);leg(shX+.04*u,by+.13*u,shX+.1*u,Math.PI*1.5,DOG.w,true,0);
   // chest fluff + neck
   wc(curly(shX+.14*u,by-.06*u,.16*u,.22*u,.25,11,.011*u),DOG.w,{g:[shX,by-.25*u,shX,by+.2*u],dark:DOG.shade,lw:1.1});
-  const hb=Math.sin(t*1.7)*.015*u+(st.bark>0?-Math.abs(Math.sin(st.bark*Math.PI*5))*.04*u:0);const tilt=Math.sin(t*.8)*.07-(st.bark>0?.12:0);
+  const hb=Math.sin(t*1.7)*.015*u+(st.bark>0?-Math.abs(Math.sin(st.bark*Math.PI*5))*.04*u:0);const tilt=Math.sin(t*.8)*.07-(st.bark>0?.12:0)+(O.headRot||0)-(O.lookUp||0)*.45;
   const hx=shX+.24*u,hy=by-.54*u+hb;
   // red knitted scarf at the base of the neck
   wc(curly(shX+.2*u,by-.38*u,.14*u,.2*u,.35,11,.01*u),DOG.w,{g:[shX+.1*u,by-.55*u,shX+.3*u,by-.2*u],dark:DOG.shade,lw:1.1});
@@ -343,20 +347,21 @@ function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labrado
   wc(curly(.17*u,.19*u,.12*u,.075*u,0,10,.008*u),'#eceae4',{lw:1,dark:DOG.shade,g:[0,.12*u,0,.27*u]});
     // dark fur around the eye, eye peeking through the fluff
   c.fillStyle='rgba(38,37,43,.9)';c.beginPath();c.ellipse(.07*u,-.03*u,.058*u,.048*u,-.25,0,6.283);c.fill();
-  c.fillStyle='#2c1a10';c.beginPath();c.ellipse(.07*u,-.03*u,.042*u,.046*u,0,0,6.283);c.fill();
-  c.fillStyle='rgba(255,255,255,.95)';c.beginPath();c.arc(.085*u,-.05*u,.015*u,0,6.283);c.fill();c.beginPath();c.arc(.06*u,-.015*u,.006*u,0,6.283);c.fill();
+  if(O.eye==='shut'){c.strokeStyle='#f3efe6';c.lineWidth=LW*1.2;c.beginPath();c.arc(.07*u,-.045*u,.035*u,.4,2.7);c.stroke()}else{
+  c.fillStyle='#2c1a10';c.beginPath();c.ellipse(.07*u,-.03*u,.042*u*(O.eye==='wide'?1.2:1),.046*u*(O.eye==='wide'?1.2:1),0,0,6.283);c.fill();
+  c.fillStyle='rgba(255,255,255,.95)';c.beginPath();c.arc(.085*u,-.05*u,.015*u,0,6.283);c.fill();c.beginPath();c.arc(.06*u,-.015*u,.006*u,0,6.283);c.fill()}
   c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=LW*.9;c.beginPath();c.arc(.05*u,-.07*u,.06*u,3.5,5.3);c.stroke(); // fluffy brow
   // nose and mouth
   wc(ell(.36*u,.035*u,.05*u,.04*u),DOG.b,{lw:1});c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.arc(.35*u,.02*u,.012*u,0,6.283);c.fill();
   c.strokeStyle=INK;c.lineWidth=LW*.9;c.beginPath();c.moveTo(.36*u,.075*u);c.quadraticCurveTo(.32*u,.15*u,.21*u,.135*u);c.stroke();
-  const pant=(Math.sin(t*6)+1)/2;const open=st.bark>0?.04:0;c.fillStyle='#e07a88';c.strokeStyle=INK;c.lineWidth=LW*.8;c.beginPath();c.ellipse(.27*u,(.17+pant*.025+open)*u,.04*u,(.055+pant*.02+open)*u,.2,0,6.283);c.fill();c.stroke();
-  c.strokeStyle='rgba(180,60,80,.6)';c.beginPath();c.moveTo(.27*u,(.14+open)*u);c.lineTo(.27*u,(.2+pant*.03+open)*u);c.stroke();
+  const pant=(Math.sin(t*6)+1)/2*(O.tongue===0?0:1);const open=st.bark>0?.04:0;if(O.tongue!==0||st.bark>0){c.fillStyle='#e07a88';c.strokeStyle=INK;c.lineWidth=LW*.8;c.beginPath();c.ellipse(.27*u,(.17+pant*.025+open)*u,.04*u,(.055+pant*.02+open)*u,.2,0,6.283);c.fill();c.stroke();
+  c.strokeStyle='rgba(180,60,80,.6)';c.beginPath();c.moveTo(.27*u,(.14+open)*u);c.lineTo(.27*u,(.2+pant*.03+open)*u);c.stroke()}
   // long floppy black ear, hanging from the top of the head
   const ef=Math.sin(t*(walk?10:2.5))*.1+(st.hop>0?Math.sin(st.hop*Math.PI)*-.5:0);c.save();c.translate(-.15*u,-.1*u);c.rotate(.18+ef);
   wc(curly(0,.17*u,.095*u,.21*u,0,12,.01*u),DOG.b,{g:[-.05*u,0,.05*u,.36*u],dark:'rgba(0,0,0,.4)',lw:1.1});
   c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=LW*.7;for(const k of[.07,.15,.23,.31]){c.beginPath();c.arc(0,k*u,.045*u,.4,2.6);c.stroke()}c.restore();
   c.restore();
-  if(st.bark>0&&st.bark<.7){c.fillStyle='#3b2a20';c.font=`700 ${Math.round(D*.2)}px Nunito, sans-serif`;c.fillText('Woof!',hx+.2*u,hy-.32*u)}
+  if(st.bark>0&&st.bark<.7&&!O.noWoof){c.fillStyle='#3b2a20';c.font=`700 ${Math.round(D*.2)}px Nunito, sans-serif`;c.fillText('Woof!',hx+.2*u,hy-.32*u)}
   c.restore();return{top:gy-jump-1.5*D}}
 
 /* ================= the bearded dragon (Santa hat) ================= */
