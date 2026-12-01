@@ -35,7 +35,7 @@ body.zoomed .spot{opacity:0;pointer-events:none}
 .spot.today .disc{box-shadow:0 0 0 2px var(--brass-hi),0 0 0 4px #8a5d16,0 0 18px 4px rgba(255,214,120,.8)}
 .spot.open .disc{background:radial-gradient(circle at 35% 30%,#fff3c4 0,#f2c75a 60%,#c9952c 100%)}
 .spot.open .num{color:#5a2a0c}
-.spot.shake .disc{animation:shake .4s}
+.spot.nudge .disc{animation:shake .4s}
 @keyframes glow{50%{opacity:.45;transform:scale(1.15)}}
 @keyframes shake{25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
 @keyframes breathe{50%{opacity:.55}}
@@ -326,7 +326,7 @@ const tagsEl=document.getElementById('tags');const spotEls={};
 SPOTS.forEach(([x,y,n,k=1])=>{const b=document.createElement('button');b.className='spot';b.setAttribute('aria-label','Door '+n);
   b.innerHTML=`<span class="disc"><span class="num">${n}</span></span>`;b.dataset.x=x/100;b.dataset.y=y/100;b.dataset.k=k;
   b.addEventListener('click',e=>{audio();{const m=HIDES.tap(e.clientX,e.clientY);if(m){if(m.trim()){SX('V2',sparkle);say(m)}return}}if(n<=TODAY){SX('V1');flyTo(x/100+k*S1,y/100,n)}
-    else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');const z=sleepsUntil(n);say(`Door ${n} opens on December ${n}. Only ${z} more sleep${z>1?'s':''}!`)}});
+    else{b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge');const z=sleepsUntil(n);say(`Door ${n} opens on December ${n}. Only ${z} more sleep${z>1?'s':''}!`)}});
   spotEls[n]=b;tagsEl.append(b)});
 function paintSpots(){for(const n in spotEls){const b=spotEls[n],d=+n;b.classList.toggle('today',d===TODAY);b.classList.toggle('open',OPENED.has(d)&&d<TODAY);b.classList.toggle('locked',d>TODAY)}}
 paintSpots();
@@ -631,7 +631,7 @@ if(window.SNOWLIVE)SNOWLIVE.onCue=e=>{if(e==='hit')SX('V12',splat);else if(e==='
    Call trainSfx() once per videoFrame. Plays only while VIDS[2] is playing (on screen); SFXB handles the sound button.
    A full departure (whistle 1.96 s, clank + steam 3.6 s, more steam 6.6 s) plays the first time the train leaves while
    the panel is in view, then at most once every 4 loops (32 s) so it doesn't nag. Never starts halfway through. */
-const TRAIN_CUES=[[1.96,'T3',1],[3.58,'T5',.8],[3.62,'T1',.9],[6.6,'T1',.55]]; // [time in loop, id, volume]
+const TRAIN_CUES=[[1.96,'T3',.45],[3.58,'T5',.35],[3.62,'T1',.4],[6.6,'T1',.25]]; // [time in loop, id, volume]
 let trainLast=-1,trainRest=0,trainOn=false;
 function trainSfx(){const v=typeof VIDS!=='undefined'&&VIDS[2];if(!v||v.paused||!window.SFXB){trainLast=-1;trainRest=0;trainOn=false;return}
   const t=v.currentTime;if(trainLast<0||t<trainLast-1){if(trainLast>=0&&trainRest>0)trainRest--;trainLast=t<trainLast-1?0:t;if(trainLast)return}

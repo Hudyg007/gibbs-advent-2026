@@ -6,7 +6,7 @@
 (function(){
 if(window.SOUND)return;
 const DIR='sound/';
-const VOL={game:.32,treat:.26,card:.85,intro:.75,village:.22};
+const VOL={game:.32,treat:.26,card:.85,intro:.75,village:.2};
 const NO_MUSIC=/Hot Cocoa|Jingle Jam/i;              // games that play their own music
 const THEME={pro:'pro',polar:'polar',home:'home',elf:'elf',int:'int',grinch:'grinch',chron:'chron'};
 const DAYCH=d=>d<=1?'pro':d<=6?'polar':d<=10?'home':d<=14?'elf':d<=16?'int':d<=20?'grinch':'chron';
@@ -90,7 +90,8 @@ function afterCard(fn){const c=cardEl();if(!c){fn();return}
 function startDoor(){if(!cur)return;let title='';try{title=(window.GAMES&&GAMES[cur.day]&&GAMES[cur.day].title)||''}catch(e){}
   if(cur.mode!=='treat'&&NO_MUSIC.test(title)){theme(null);return}
   theme(cur.ch,cur.mode==='treat'?VOL.treat:VOL.game)}
-function doorClosed(){if(!cur)return;cur=null;if(cardObs){cardObs.disconnect();cardObs=null}stopSting(.5);theme(null)}
+function doorClosed(){if(!cur)return;cur=null;if(cardObs){cardObs.disconnect();cardObs=null}stopSting(.5);theme(vill?'village':null,VOL.village)}
+let vill=false;addEventListener('village-shown',()=>{if(!vill)window.SOUND.village(true)});setTimeout(()=>{if(!vill&&document.getElementById('vstrip')&&!document.getElementById('introFrame'))window.SOUND.village(true)},1500);
 function wrapDoors(){const D=window.DOORS;if(!D||D.__sound)return!!D;D.__sound=1;
   const open0=D.open,close0=D.close;
   D.open=function(day,m){const r=open0.apply(D,arguments);try{
@@ -144,5 +145,5 @@ if(document.body)mount();else addEventListener('DOMContentLoaded',mount);
 // pause music when the tab is hidden (TVs and phones keep tabs alive in the background)
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;try{if(document.hidden)ctx.suspend();else ctx.resume()}catch(e){}});
 
-window.SOUND={get mode(){return mode},setMode,richFx(v){rich=!!v},get rich(){return rich},theme,sting,play,load,village(on){theme(on?'village':null,VOL.village)}};
+window.SOUND={get mode(){return mode},setMode,richFx(v){rich=!!v},get rich(){return rich},theme,sting,play,load,village(on){vill=!!on;if(!cur)theme(on?'village':null,VOL.village)}};
 })();
