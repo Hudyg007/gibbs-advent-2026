@@ -192,10 +192,24 @@ const parts=[],chunks=[];let prevB=null;
 function spray(x,y,vx,vy,r){parts.push({x,y,vx,vy,r,t:0})}
 function bubble(c,x,y,s,txt,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#fffaf0';c.strokeStyle=INK;c.lineWidth=1.3;c.beginPath();c.ellipse(0,0,9,10.5,0,0,6.283);c.fill();c.stroke();
   c.fillStyle=col;c.font='700 14px Fredoka, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,1);c.restore()}
-const S={mode:'idle',t:0,idleT:0,seen:0,next:8,hitBox:null};
-function start(){if(S.mode==='gag')return false;S.mode='gag';S.t=2.3;parts.length=0;chunks.length=0;prevB=null;return true}
+const S={mode:'idle',t:0,idleT:0,seen:0,next:8,hitBox:null,st:0,nextStroll:30,path:null,q:null};
+/* ---- stroll (walking zones, zones.js): now and then walk a little way along the painted route and come back ---- */
+function strollPath(id,home,len){const z=window.ZONES&&ZONES.data[id];if(!z||!z.route||z.route.length<2)return null;
+  const R=z.route.map(q=>[q[0]*2752,q[1]*1536]);let j=0,bd=1e9;R.forEach((q,i)=>{const d=Math.hypot(q[0]-home[0],q[1]-home[1]);if(d<bd){bd=d;j=i}});
+  const dir=(j===0?1:j===R.length-1?-1:(Math.random()<.5?1:-1));const pts=[home.slice(),R[j]];let L=bd;
+  for(let i=j+dir;i>=0&&i<R.length&&L<len;i+=dir){const a=pts[pts.length-1],b=R[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L+d>len){const k=(len-L)/d;pts.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);L=len;break}pts.push(b);L+=d}
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}}
+function strollAt(P,d){d=Math.max(0,Math.min(P.len,d));let i=1;while(i<P.cum.length-1&&P.cum[i]<d)i++;const a=P.pts[i-1],b=P.pts[i],k=(d-P.cum[i-1])/Math.max(1e-6,P.cum[i]-P.cum[i-1]);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.sign(b[0]-a[0])||1]}
+// out, short pause, back. returns {x,y,dir,moving,done}
+function strollState(P,t,speed,pause){const T1=P.len/speed;if(t<T1){const q=strollAt(P,t*speed);return{x:q[0],y:q[1],dir:q[2],moving:true}}
+  if(t<T1+pause){const q=strollAt(P,P.len);return{x:q[0],y:q[1],dir:q[2],moving:false}}
+  const tb=t-T1-pause;if(tb<T1){const q=strollAt(P,P.len-tb*speed);return{x:q[0],y:q[1],dir:-q[2],moving:true}}return{x:P.pts[0][0],y:P.pts[0][1],dir:1,moving:false,done:true}}
+const HOME_K=[MX,GY],STROLL_K={speed:38,len:260,pause:1.6};
+function start(){if(S.mode==='gag'||S.mode==='stroll')return false;S.mode='gag';S.t=2.3;parts.length=0;chunks.length=0;prevB=null;return true}
 function update(dt,visible){if(visible){S.seen+=dt}
-  if(S.mode==='idle'){S.idleT=(S.idleT+dt)%2.3;S.t=S.idleT;if(visible&&S.seen>S.next){start();S.next=S.seen+55}}
+  if(S.mode==='idle'){S.idleT=(S.idleT+dt)%2.3;S.t=S.idleT;if(visible&&S.seen>S.next){start();S.next=S.seen+55}
+    else if(visible&&S.seen>S.nextStroll&&S.next-S.seen>20){S.nextStroll=S.seen+45;S.path=strollPath('kevin',HOME_K,STROLL_K.len);if(S.path){S.mode='stroll';S.st=0;S.t=0}}}
+  else if(S.mode==='stroll'){S.st+=dt;S.t=0;S.q=strollState(S.path,S.st,STROLL_K.speed,STROLL_K.pause);if(S.q.done){S.mode='idle';S.idleT=0;S.q=null}}
   else{S.t+=dt;if(S.t>=LEN){S.mode='idle';S.idleT=0;S.t=0}}}
 function draw(g,env){const {ts,dpr:D,dt}=env;const t=S.t;
   const a0=ts(0,GY),sc=(ts(1000,GY)[0]-a0[0])/1000;const Wg=()=>g.setTransform(D*sc,0,0,D*sc,D*a0[0],D*(a0[1]-GY*sc));
@@ -210,6 +224,11 @@ function draw(g,env){const {ts,dpr:D,dt}=env;const t=S.t;
   const fallT=t-4.95,FALL=.3;if(t>=4.95)depth=0;
   if(S.mode==='gag'){const f=g.filter;g.filter='none';We();cornice(g,depth,droop,wob);g.filter=f}
   Wg();
+  // strolling: the shovel stays stuck in the snow at his spot; he walks off along his painted route (drawn at MX, shifted and mirrored)
+  const walking=S.mode==='stroll'&&S.q;if(walking){drawShovel(g,[MX+.3*U,GY-.86*U],[MX+.33*U,GY+.03*U],0);const q=S.q;g.translate(q.x-MX,q.y-GY);if(q.dir<0){g.translate(MX,0);g.scale(-1,1);g.translate(-MX,0)}
+    const ph=S.st*5.8,a=q.moving?1:0;o.fF=[.075*Math.sin(ph)*a+.06*(1-a),Math.max(0,Math.cos(ph))*.035*a];o.fB=[-.075*Math.sin(ph)*a-.06*(1-a),Math.max(0,-Math.cos(ph))*.035*a];
+    o.hipH=.46-Math.abs(Math.sin(ph))*.015*a;o.lean=.04*a+.02;o.tilt=q.moving?0:Math.sin(S.st*1.3)*.12;o.eyes=(S.st%3.7)<.12?'shut':'open';o.mouth='smile';fx.notes=false;fx.release=false;s.load=0;
+    const sw=Math.sin(ph)*.08*U*a;o.handBOverride=[MX-.1*U-sw,GY-.42*U];o.handFOverride=[MX+.12*U+sw,GY-.42*U]}
   g.save();g.fillStyle='rgba(80,100,150,.18)';const sw=t>=5.25&&t<6.55?.45*U:.22*U;g.beginPath();g.ellipse(MX+.03*U,GY+1.5,sw,sw*.17,0,0,6.283);g.fill();g.restore();
   const lc=g;const G=[MX+s.g[0]*U,GY-s.g[1]*U],B=[MX+s.b[0]*U,GY-s.b[1]*U];
   if(!o.hidden){
@@ -223,7 +242,7 @@ function draw(g,env){const {ts,dpr:D,dt}=env;const t=S.t;
       if(o.reach){hF=[lerp(MX+.16*U,G[0]+.02*U,o.reach),lerp(GY-.45*U,G[1]+.04*U,o.reach)];hB=[lerp(MX-.12*U,G[0]-.01*U,o.reach*(t>9.5?1:0)),lerp(GY-.45*U,G[1],o.reach*(t>9.5?1:0))];if(t>9.5){hB=[G[0]-.01*U,G[1]+.01*U];hF=[lerp(G[0],B[0],.48),lerp(G[1],B[1],.48)]}}}
     o.handB=hB;o.handF=hF;o.elbF=o.armsUp>.5?-1:1;
     const P=drawMan(lc,o);
-    drawShovel(lc,G,B,s.load);drawArmFront(lc,P);
+    if(!walking)drawShovel(lc,G,B,s.load);drawArmFront(lc,P);
     // the heap of snow on his head, which slides off the back
     if(fx.cap){const ha=P.hatAnchor;const sl=fx.capSlide||0;const cx=ha[0]-sl*.22*U,cy=ha[1]-.13*U+sl*sl*.35*U;lc.save();lc.translate(cx,cy);lc.rotate(P.ha*.5-sl*1.2);lc.globalAlpha=1-K(sl,.75,1);
       snowHeap(lc,[[0,0,.13*U,.07*U,4],[.01*U,-.07*U,.09*U,.065*U,5],[-.005*U,-.13*U,.05*U,.045*U,6]]);lc.restore()}

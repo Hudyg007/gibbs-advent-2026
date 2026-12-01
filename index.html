@@ -126,6 +126,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:bl
 <script src="deerpatch.js" charset="utf-8"></script>
 <script src="snowlive.js" charset="utf-8"></script>
 <script src="pondlive.js" charset="utf-8"></script>
+<script src="choirlive.js" charset="utf-8"></script>
 <script src="family.js" charset="utf-8"></script>
 <script src="firepatch.js" charset="utf-8"></script>
 <script src="sledpatch.js" charset="utf-8"></script>
@@ -133,6 +134,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:bl
 <script src="santapatch.js" charset="utf-8"></script>
 <script src="roofscene.js" charset="utf-8"></script>
 <script src="snowpatch.js" charset="utf-8"></script>
+<script src="zones.js" charset="utf-8"></script>
 <script>
 const IMG_R=2752/1536;
 const O=.12,S1=1-O,WORLD=3-2*O; // three paintings side by side, blended where they overlap
@@ -334,13 +336,14 @@ paintSpots();
 
 /* ---------- life in the village ---------- */
 const INK='#2a1d14';
-const POND={x:.366,y:.724,rx:.066,ry:.03,tilt:0}; // figure-of-eight on the painted ice, clear of the tree in front
+const POND={x:.37,y:.73,rx:.054,ry:.022,tilt:0}; // tighter figure-of-eight so Hudson + Bowen stay on the ice // figure-of-eight on the painted ice, clear of the tree in front
 const TREE={x:.5075,y:.5};let treeMode=0,treeFlash=0;
 const HAT={x:.2762,y:.8123};let hatT=1; // painted top hat; hatT 0..1 while it flips
 const KID={x:.318,y:.835};const NOBOYS=/noboys/.test(location.hash);
 const SHOVEL={x:.715,y:.835,roofY:.64};
 const CAROL={x:.405,y:.607}; // in front of the bakery, clear of the dog and her owner
-const ROAD=[[.525,1.0],[.505,.93],[.49,.86],[.497,.79],[.512,.735]]; // ends before the square, where the dog and her owner play
+const ROAD=(window.ZONES&&ZONES.data.sterling)?ZONES.data.sterling.route:[[.525,1.0],[.505,.93],[.49,.86],[.497,.79],[.512,.735]]; // Hudson's painted walking zone (zones.js): down the left of the road to the square, clear of the bridge
+const VPATH=(window.ZONES&&ZONES.data.villagers)?ZONES.data.villagers.route:ROAD; // the lane up to the church
 const CHIMNEYS=[[.1065,.2186],[.4486,.3250],[.5858,.3146],[.6165,.3373],[.7998,.2500],[.8356,.2560],[.9403,.2250],[.0890,.5527],[.7140,.5563],[.8300,.3928],[.9115,.5575],[.2833,.3797],[.0476,.2280],[.1508,.2480],[.1163,.3520],[.9560,.3360]]; // chimney tops, checked on zoomed crops
 const WINDOWS=[[.444,.52],[.576,.55],[.475,.57],[.4,.56],[.31,.535],[.66,.555],[.725,.54],[.12,.62],[.86,.55],[.8,.6],[.27,.82],[.15,.84],[.66,.84],[.2,.755],[.9,.86],[.56,.48],[.335,.37],[.66,.245]];
 const LAMPS=[[.444,.515],[.566,.47],[.505,.64],[.582,.69],[.775,.735],[.408,.93]];
@@ -348,9 +351,10 @@ const skaters=[
   {coat:'#a8232f',hat:'#f2c14e',hair:'#6b3f22',r:1,ph:0,sp:.38,state:'glide',st:0},
   {coat:'#2b4a6e',hat:'#f4efe6',hair:'#e0b25a',r:.72,ph:1.5708,sp:.38,state:'glide',st:0}];
 const walkers=[
-  {coat:'#5a3a6b',hat:'#f2c14e',hair:'#3b2416',t:.15,dir:1,sp:.016,face:1,react:0},
-  {coat:'#2f6b47',hat:'#a8232f',hair:'#8a5a2b',t:.7,dir:-1,sp:.013,face:1,react:0}];
-const singers=[['#6b3f22','#b3263a','#3b2416'],['#2b4a6e','#f4efe6','#e0b25a'],['#7a2a2a','#2f6b47','#6b3f22'],['#3b4a6b','#f2c14e','#2a1d14']];
+  {coat:'#5a3a6b',hat:'#f2c14e',hair:'#3b2416',t:.15,dir:1,sp:.016,face:1,react:0,path:ROAD}];
+const singers=/nochoir/.test(location.hash)?[]:[['#6b3f22','#b3263a','#3b2416'],['#2b4a6e','#f4efe6','#e0b25a'],['#7a2a2a','#2f6b47','#6b3f22']]; // #nochoir: leave them out of the recording (choirlive.js draws them live)
+const choir={t:.55,dir:-1,sp:.012}; // the three carollers stroll the church lane together (CAROL follows them); tap them and they stop and sing
+const VBOX=(()=>{const xs=VPATH.map(q=>q[0]*2752),ys=VPATH.map(q=>q[1]*1536);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);return[(x0+x1)/2,(y0+y1)/2-30,(x1-x0)/2+30,(y1-y0)/2+50]})(); // video mode: the whole lane is their tap zone
 let singing=0,highNote=0;
 let roofSampled=false,snowball=null,kidT=0;
 const smoke=[];CHIMNEYS.forEach((c,i)=>{for(let k=0;k<5;k++)smoke.push({c,t:(k/5+i*.13)%1})});
@@ -485,8 +489,8 @@ function starPath(x,y,r){g.fillStyle='#ffd76a';g.strokeStyle=INK;g.lineWidth=.8;
 function along(path,t){const n=path.length-1;const f=clamp(t,0,1)*n,i=Math.min(n-1,f|0),k=f-i;return[lerp(path[i][0],path[i+1][0],k),lerp(path[i][1],path[i+1][1],k)]}
 function softDot(px,py,r,col,a){const gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2)}
 function snowBlob(px,py,r){const cs=[[0,0,1],[-.7,.2,.7],[.7,.25,.65],[-.3,-.35,.6]];g.strokeStyle='rgba(42,29,20,.55)';g.lineWidth=Math.max(1,r*.05);cs.forEach(([x,y,k])=>{g.beginPath();g.arc(px+x*r,py+y*r,k*r,0,6.283);g.stroke()});g.fillStyle='#f4f8fd';cs.forEach(([x,y,k])=>{g.beginPath();g.arc(px+x*r,py+y*r,k*r,0,6.283);g.fill()});g.fillStyle='rgba(185,205,232,.45)';g.beginPath();g.ellipse(px,py+r*.75,r*1.2,r*.3,0,0,6.283);g.fill()}
-function walkerPos(w){return along(ROAD,w.t)}
-function walkerSize(y){return 15+(y-.65)*80}
+function walkerPos(w){return along(w.path||ROAD,w.t)}
+function walkerSize(y){return y>=.65?15+(y-.65)*80:Math.max(8,15+(y-.65)*20)} // further up the hill (the church lane) shrinks more gently
 // a fresh painted-style top hat that sits exactly on the snowman's painted one
 function drawTopHat(px,py,sc,rot,squash){g.save();g.translate(px,py);g.rotate(rot);g.scale(1+squash*.15,1-squash*.2);g.lineWidth=Math.max(1,sc*.9);g.strokeStyle=INK;
   g.fillStyle='#1d1f27';g.beginPath();g.roundRect(-7.2*sc,-14.6*sc,14.4*sc,11.6*sc,1.5*sc);g.fill();g.stroke();
@@ -531,12 +535,12 @@ function tapPole(x,y){if(window.REINDEER&&REINDEER.tap(x,y))return;const tr=wind
   if(y<.25){shoot={x:x+S1,y,t:0};sparkle();say('Make a wish!')}}
 /* video mode: the people are part of the film, so a tap gets a sound and a line (short clips can be layered on later) */
 let vCool=0;
-function videoTap(sx,sy){if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy))return true;if(window.PONDLIVE&&PONDLIVE.tap(sx,sy))return true;const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
+function videoTap(sx,sy){if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy))return true;if(window.PONDLIVE&&PONDLIVE.tap(sx,sy))return true;if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
   const R=[
    [1,1380,960,70,80,()=>{boing();say('Willow spots a squirrel and tugs her owner across the square!')}],
    [1,1880,1250,70,90,()=>{pomf();say('Whoosh! A heap of snow slides off the roof.')}],
    [1,POND.x*2752,POND.y*1536,POND.rx*2752+30,POND.ry*1536+40,()=>{slip();say('Whee! Round and round the frozen pond.')}],
-   [1,CAROL.x*2752,CAROL.y*1536-40,70,70,()=>{carol();say('The carollers sing along.')}],
+   [1,VBOX[0],VBOX[1],VBOX[2],VBOX[3],()=>{carol();say('The carollers sing along.')}],
    [1,KID.x*2752,KID.y*1536-30,40,50,()=>{pat();setTimeout(splat,700);say('Snowball fight!')}],
    [1,760,1280,70,110,()=>{twirl();say('The snowman tips his hat.')}],
    [0,2292,828,120,120,()=>{crackle();say('The campfire crackles and sparks fly.')}],
@@ -607,14 +611,14 @@ let introBlend=false,warmed=false;
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
-function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=d1266b70`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=37ffc8df`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
   const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
   const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
   // only the panels on screen play
   VIDS.forEach((el,i)=>{const L=sx+i*VG.pw*sc,R=L+VG.pw*sc;const on=R>-40&&L<vw+40&&!(window.DOORS&&DOORS.open_);if(on&&el.paused&&el.readyState>1)el.play().catch(()=>{});else if(!on&&!el.paused)el.pause()});
   // the elf and the dragon, live on the people layer
-  gP.clearRect(0,0,vw,vh);if(window.PONDLIVE){try{PONDLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.SNOWLIVE){try{SNOWLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}} /* Jasper + Sterling's snowball scene, live so taps work */if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
+  gP.clearRect(0,0,vw,vh);if(window.CHOIRLIVE){try{CHOIRLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.PONDLIVE){try{PONDLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.SNOWLIVE){try{SNOWLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}} /* Jasper + Sterling's snowball scene, live so taps work */if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
   for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);const t2=`translate(${Math.round(px)}px,${Math.round(py)}px)`;if(b._tr!==t2){b._tr=t2;b.style.transform=t2}}}
 let covered=0;
 function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
@@ -687,7 +691,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
     if(q[0]>-vw&&q[0]<vw*2)ROOFSCENE.draw(g,{ts,dpr,glc,dt})}
   // road walkers (one with a dog); the first can be hit by a snowball
   walkers.forEach((w,i)=>{if(i===0&&NOBOYS)return;const pulling=w.dog&&w.dog.pull>0;if(w.react<=0){w.t+=dt*w.sp*w.dir*(pulling?5.5:1);if(w.t>1){w.t=1;w.dir=-1}if(w.t<0){w.t=0;w.dir=1}}else w.react-=dt;
-    const [x,y]=walkerPos(w);const [px,py]=toScreen(x,y);const s=sc*walkerSize(y);const nxt=along(ROAD,w.t+.01*w.dir);w.face=(nxt[0]-x)*1>=0?1:-1;if(Math.abs(nxt[0]-x)<1e-4)w.face=w.dir;
+    const [x,y]=walkerPos(w);const [px,py]=toScreen(x,y);const s=sc*walkerSize(y);const nxt=along(w.path||ROAD,w.t+.01*w.dir);w.face=(nxt[0]-x)*1>=0?1:-1;if(Math.abs(nxt[0]-x)<1e-4)w.face=w.dir;
     const jump=w.react>0?Math.max(0,Math.sin((1.4-w.react)*9))*s*.12:0;w.mouth=w.react>0;w.px=px;w.py=py-s*.6;
     if(w.react>0&&w.react<1.2)w.face=-w.face;
     if(pulling){w.mouth=true;const lean=Math.min(1,(3.4-w.dog.pull)*3,w.dog.pull*2);
@@ -713,8 +717,11 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   }
   // carollers (the tall one's hat pops on the high note)
   singing=Math.max(0,singing-dt);if(singing>0&&singing<1.2&&!highNote){highNote=1;tone(1047,0,1,.07,'triangle');tone(1568,0,1,.04)}
-  singers.forEach(([c,h,hair],i)=>{const [px,py]=toScreen(CAROL.x+(i-1.5)*.0075,CAROL.y+(i%2)*.004);const bob=Math.abs(Math.sin(T*(singing?6:2)+i))*sc*(singing?2.5:.8);
-    const p={coat:c,hat:h,hair,face:1,hatPop:(i===2&&highNote&&singing>0)?clamp(1-singing/1.2,0,1):0,mouth:singing>0};person(px,py-bob,sc*(i===2?19:17),p,'sing',T)});
+  if(!singing){choir.t+=dt*choir.sp*choir.dir;if(choir.t>1){choir.t=1;choir.dir=-1}if(choir.t<0){choir.t=0;choir.dir=1}}
+  {const q=along(VPATH,choir.t);CAROL.x=q[0];CAROL.y=q[1]}const cFace=(along(VPATH,choir.t+.01*choir.dir)[0]-CAROL.x)>=0?1:-1;
+  singers.forEach(([c,h,hair],i)=>{let x,y;if(singing){x=CAROL.x+(i-1)*.0065;y=CAROL.y+(i%2)*.003}else{const q=along(VPATH,choir.t-choir.dir*(i-1)*.03);x=q[0];y=q[1]}
+    const [px,py]=toScreen(x,y);const s=sc*walkerSize(y)*(i===2?1.08:1);const bob=singing?Math.abs(Math.sin(T*6+i))*s*.14:0;
+    const p={coat:c,hat:h,hair,face:singing?1:cFace,hatPop:(i===2&&highNote&&singing>0)?clamp(1-singing/1.2,0,1):0,mouth:singing>0};person(px,py-bob,s,p,singing?'sing':'walk',singing?T:T*5+i)});
   if(singing){g.fillStyle='#fff3c4';g.font=`${Math.round(sc*13)}px Georgia, serif`;for(let i=0;i<5;i++){const ph=(T*.6+i/5)%1;const [px,py]=toScreen(CAROL.x+(i-2)*.008+Math.sin(ph*6+i)*.004,CAROL.y-.035-ph*.06);g.globalAlpha=Math.sin(ph*Math.PI)*PA;g.fillText(i%2?'♪':'♫',px,py)}}
   g.globalAlpha=1;g=gFx;
   // bursts: stars over a fallen skater, snow puffs

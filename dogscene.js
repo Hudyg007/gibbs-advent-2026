@@ -262,12 +262,24 @@ function pose(tO,tD,tR){let t=tO;
 /* ===== controller for the village: idle by the bakery lamp, tap (or wait) for the gag, then they stroll back ===== */
 let prevDogHead=null,prevHatAnchor=null,prevHead=null,hatFly=null;
 const pomS={x:{},y:{}},earS={},tailS={},puffs=[],grooves=[],sprays=[];let lastOX=1190,ownerV=0;
-const scene={mode:'idle',tR:0,rt:0,idle:0,first:true,clock:0};
+const scene={mode:'idle',tR:0,rt:0,idle:0,first:true,clock:0,st:0,strolled:false,path:null,off:[0,0]};
+/* ---- stroll (walking zones, zones.js): now and then walk a little way along the painted route and come back ---- */
+function strollPath(id,home,len){const z=window.ZONES&&ZONES.data[id];if(!z||!z.route||z.route.length<2)return null;
+  const R=z.route.map(q=>[q[0]*2752,q[1]*1536]);let j=0,bd=1e9;R.forEach((q,i)=>{const d=Math.hypot(q[0]-home[0],q[1]-home[1]);if(d<bd){bd=d;j=i}});
+  const dir=(j===0?1:j===R.length-1?-1:(Math.random()<.5?1:-1));const pts=[home.slice(),R[j]];let L=bd;
+  for(let i=j+dir;i>=0&&i<R.length&&L<len;i+=dir){const a=pts[pts.length-1],b=R[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L+d>len){const k=(len-L)/d;pts.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);L=len;break}pts.push(b);L+=d}
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}}
+function strollAt(P,d){d=Math.max(0,Math.min(P.len,d));let i=1;while(i<P.cum.length-1&&P.cum[i]<d)i++;const a=P.pts[i-1],b=P.pts[i],k=(d-P.cum[i-1])/Math.max(1e-6,P.cum[i]-P.cum[i-1]);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.sign(b[0]-a[0])||1]}
+// out, short pause, back. returns {x,y,dir,moving,done}
+function strollState(P,t,speed,pause){const T1=P.len/speed;if(t<T1){const q=strollAt(P,t*speed);return{x:q[0],y:q[1],dir:q[2],moving:true}}
+  if(t<T1+pause){const q=strollAt(P,P.len);return{x:q[0],y:q[1],dir:q[2],moving:false}}
+  const tb=t-T1-pause;if(tb<T1){const q=strollAt(P,P.len-tb*speed);return{x:q[0],y:q[1],dir:-q[2],moving:true}}return{x:P.pts[0][0],y:P.pts[0][1],dir:1,moving:false,done:true}}
+const HOME_C=[1190,992],STROLL_C={speed:40,len:240};
 const retOwn=track([[0,1500],[.8,1500],[8.3,1190,'lin']]);
 const retDog=track([[0,1538],[.25,1538],[1.0,1440,'io'],[8.3,1130,'lin'],[8.6,1130],[9.4,1245,'io']]);
 const RET=9.6;
 function resetGag(){grooves.length=0;sprays.length=0;puffs.length=0;hatFly=null;prevHead=null}
-function start(){if(scene.mode!=='idle')return false;scene.mode='gag';scene.tR=0;resetGag();return true}
+function start(){if(scene.mode!=='idle')return false;scene.strolled=false;scene.mode='gag';scene.tR=0;resetGag();return true}
 function bubble(c,x,y,s,txt,col){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle='#fffaf0';c.strokeStyle=INK;c.lineWidth=1.3;c.beginPath();c.ellipse(0,0,8.5,10,0,0,6.283);c.fill();c.stroke();
   c.fillStyle=col;c.font='700 14px Fredoka, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,1);c.restore()}
 const oc=document.createElement('canvas'),ocx=oc.getContext('2d');
@@ -304,19 +316,25 @@ function retPose(r,T){const p=pose(Wo(10.2),Wd(10.2),10.2);const o=p.o,d=p.d,sq=
   if(r<.5){sq.vis=true}else if(r<1.3){const k=(r-.5)/.8;sq.vis=true;sq.rot=1.57;sq.run=true;sq.x=POST.x+5;sq.y=lerp(POST.arm+4,POST.base-2,k);sq.face=1;sq.puff=1}
   else if(r<1.6){const k=(r-1.3)/.3;sq.vis=true;sq.rot=0;sq.run=true;sq.face=1;sq.y=POST.base+3;sq.x=lerp(POST.x,1572,k);sq.hop=Math.abs(Math.sin(r*40))*.08}else sq.vis=false;
   sq.nut=false;sq.chew=0;return p}
+// Cali and Willow strolling: the walk-home pose, moved along the painted route (drawn at HOME_C and shifted by scene.off)
+function strollPose(T){const q=strollState(scene.path,scene.st,STROLL_C.speed,0);scene.off=[q.x-HOME_C[0],q.y-HOME_C[1]];
+  if(!q.moving){const p=idlePose(T);p.fx={};return p}
+  const p=retPose(1.7+(scene.st%5.416),T);const o=p.o,d=p.d;o.x=HOME_C[0];o.face=d.face=q.dir;d.x=o.x+(q.dir>0?55:-60);o.handF=[o.x+.25*U,GY-.46*U];return p}
 function update(dt,visible){scene.clock+=dt;
-  if(scene.mode==='idle'){scene.idle+=dt;if(visible&&scene.idle>(scene.first?6:50)){scene.first=false;scene.idle=0;start()}}
+  if(scene.mode==='idle'){scene.idle+=dt;if(visible&&scene.idle>(scene.first?6:50)){scene.first=false;scene.idle=0;start()}
+    else if(visible&&!scene.first&&!scene.strolled&&scene.idle>22){scene.path=strollPath('cali',HOME_C,STROLL_C.len);scene.strolled=true;if(scene.path){scene.mode='stroll';scene.st=0}}}
+  else if(scene.mode==='stroll'){scene.st+=dt;scene.idle+=dt;if(strollState(scene.path,scene.st,STROLL_C.speed,0).done){scene.mode='idle';scene.off=[0,0]}}
   else if(scene.mode==='gag'){scene.tR+=dt;if(scene.tR>=10.3){scene.mode='return';scene.rt=0}}
   else if(scene.mode==='return'){scene.rt+=dt;if(scene.rt>=RET){scene.mode='idle';scene.idle=0}}}
 function draw(g,env){const T=scene.clock,dt=env.dt;let P,tR,t;
-  if(scene.mode==='gag'){tR=scene.tR;t=Wo(tR);P=pose(t,Wd(tR),tR)}else if(scene.mode==='return'){tR=99;t=99;P=retPose(scene.rt,T)}else{tR=-1;t=-1;P=idlePose(T)}
+  if(scene.mode==='gag'){tR=scene.tR;t=Wo(tR);P=pose(t,Wd(tR),tR)}else if(scene.mode==='return'){tR=99;t=99;P=retPose(scene.rt,T)}else if(scene.mode==='stroll'){tR=-1;t=-1;P=strollPose(T)}else{tR=-1;t=-1;P=idlePose(T)}
   const{o,d,sqr,fx}=P;
   const v=(o.x-lastOX)/Math.max(dt,1e-4);lastOX=o.x;ownerV=lerp(ownerV,v,.25);
   const fv=(o.face||1)*ownerV;o.swing=clamp(-fv/2200,-.05,.05);
   o.pom=[spring(pomS.x,-o.lean*.06-fv/7000,dt,90,5),spring(pomS.y,0,dt,90,5)];
   d.ear=spring(earS,d.ear,dt,170,8);d.tail=spring(tailS,d.tail,dt,150,7);
   // painting px -> screen: one flat mapping at the depth of the square's ground line
-  const a0=env.ts(0,GY),a1=env.ts(1000,GY),s=(a1[0]-a0[0])/1000,D=env.dpr;
+  const a0=env.ts(0,GY),a1=env.ts(1000,GY),s=(a1[0]-a0[0])/1000,D=env.dpr;const so=scene.mode==='stroll'?scene.off:[0,0];a0[0]+=so[0]*s;a0[1]+=so[1]*s;
   g.save();g.setTransform(D*s,0,0,D*s,D*a0[0],D*(a0[1]-GY*s));
   // grooves and shadows
   g.lineCap='round';
@@ -371,7 +389,7 @@ function draw(g,env){const T=scene.clock,dt=env.dt;let P,tR,t;
   g.restore();
   // the front lamp and the little tree are in front of the path
   // (only when someone is actually behind them: copying from the painting canvas costs a little on TVs)
-  if(R>1366&&L<1424)occlude(g,env,lampImg,1368,946,54,164);if(R>1268&&L<1322)occlude(g,env,treeImg,1250,968,80,132);
+  if(R+so[0]>1366&&L+so[0]<1424&&so[1]>-30)occlude(g,env,lampImg,1368,946,54,164);if(R+so[0]>1268&&L+so[0]<1322&&so[1]>-30)occlude(g,env,treeImg,1250,968,80,132);
   // particles (clean white snow, no night dimming tricks needed: they sit on top)
   g.save();g.setTransform(D*s,0,0,D*s,D*a0[0],D*(a0[1]-GY*s));
   for(const arr of[sprays,puffs])for(let i=arr.length-1;i>=0;i--){const q=arr[i];q.t+=dt;q.vy+=380*dt;q.vx*=Math.pow(.15,dt);q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.y>GY){q.y=GY;q.vy*=-.2;q.vx*=.4}
