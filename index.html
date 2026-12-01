@@ -616,7 +616,20 @@ const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getEl
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
 function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=6573a931`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
-function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
+/* North Pole train sounds synced to the video loop (v/day_2.mp4 in VIDS[2], 8 s loop).
+   Call trainSfx() once per videoFrame. Plays only while VIDS[2] is playing (on screen); SFXB handles the sound button.
+   A full departure (whistle 1.96 s, clank + steam 3.6 s, more steam 6.6 s) plays the first time the train leaves while
+   the panel is in view, then at most once every 4 loops (32 s) so it doesn't nag. Never starts halfway through. */
+const TRAIN_CUES=[[1.96,'T3',1],[3.58,'T5',.8],[3.62,'T1',.9],[6.6,'T1',.55]]; // [time in loop, id, volume]
+let trainLast=-1,trainRest=0,trainOn=false;
+function trainSfx(){const v=typeof VIDS!=='undefined'&&VIDS[2];if(!v||v.paused||!window.SFXB){trainLast=-1;trainRest=0;trainOn=false;return}
+  const t=v.currentTime;if(trainLast<0||t<trainLast-1){if(trainLast>=0&&trainRest>0)trainRest--;trainLast=t<trainLast-1?0:t;if(trainLast)return}
+  const crossed=at=>trainLast<at&&at<=t;
+  if(!trainOn&&trainRest===0&&crossed(1.9))trainOn=true;
+  if(trainOn)for(const [at,id,vol] of TRAIN_CUES)if(crossed(at))SFXB.play(id,vol);
+  if(trainOn&&crossed(6.6)){trainOn=false;trainRest=4}
+  trainLast=t}
+function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());try{trainSfx()}catch(e){}
   const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
   const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
   // only the panels on screen play
