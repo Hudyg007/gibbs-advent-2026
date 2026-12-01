@@ -126,7 +126,7 @@ const css=`
 .spot[data-ch] .disc{box-shadow:0 0 0 2px var(--brass),0 0 0 5px var(--chd),0 3px 8px rgba(0,0,0,.55)}
 .spot.today[data-ch] .disc{box-shadow:0 0 0 2px var(--brass-hi),0 0 0 5px var(--chd),0 0 18px 4px rgba(255,214,120,.8)}
 .spot .chpill{position:absolute;left:50%;top:100%;transform:translate(-50%,8px);white-space:nowrap;font:600 12px/1 var(--ui);letter-spacing:.04em;color:#fff;background:var(--chd);border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:5px 9px;box-shadow:0 3px 8px rgba(0,0,0,.5);opacity:0;transition:opacity .3s;pointer-events:none}
-.spot.today .chpill,.spot:hover .chpill,.spot:focus-visible .chpill{opacity:1}
+.spot .chpill{display:none}
 body.zoomed .spot .chpill{opacity:0}
 /* programme */
 #chBtn{left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));padding:8px 14px;font:600 14px/1 var(--ui);color:#fff;cursor:pointer;display:flex;align-items:center;gap:7px;z-index:6}
