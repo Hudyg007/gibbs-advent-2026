@@ -177,7 +177,7 @@ void main(){vec2 u=ctr+(v-.5)*vis;float d=depth(u);u+=off*(d-.4);u.y=clamp(u.y,.
  float warm=clamp((c.r-c.b)*2.2,0.,1.)*smoothstep(.45,.85,L);
  vec3 g=mix(vec3(L),c,sat)*bright+lift;g=mix(g,g*tint.rgb,tint.a);g=mix(g,c*1.05,warm*glowKeep);g=mix(g,c,fk*(1.-glowAmt)*.85);
  vec2 pu=vec2(clamp(lv.x,.001,.999),lv.y);vec2 pq=pu-vec2(0.,.032);
- float f=pw*smoothstep(.0,.075,lv.x)*(1.-smoothstep(.925,1.,lv.x)); // painted day/evening village, fading into the neighbours across the overlaps
+ float f=pw*smoothstep(.08,.14,lv.x)*(1.-smoothstep(.83,.89,lv.x)); /* fade only where the day and night town paintings line up (.07 to .89 of the town), so the day town never ghosts over the forest / North Pole paintings */ // painted day/evening village, fading into the neighbours across the overlaps
  if(f>0.){vec3 pc=pmix<.001?snowOver(texture2D(t4,pu).rgb,spx,1.):pmix>.999?snowOver(texture2D(t5,pu).rgb,spx,2.):mix(snowOver(texture2D(t4,pu).rgb,spx,1.),snowOver(texture2D(t5,pu).rgb,spx,2.),pmix);
   if(hm>0.)pc=mix(pc,mix(texture2D(t4,pq).rgb,texture2D(t5,pq).rgb,pmix),hm);g=mix(g,pc*ptint,f);}
  float sk=clamp((c.b-c.r-.12)*5.,0.,1.)*(1.-smoothstep(.42,.56,L))*(1.-smoothstep(.22,.34,u.y)); // night-sky pixels in the forest and North Pole
@@ -606,7 +606,7 @@ let introBlend=false,warmed=false;
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
-function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=02025666`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
   const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
   const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
