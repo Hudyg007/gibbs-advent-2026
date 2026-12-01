@@ -16,9 +16,11 @@ function load(){if(loaded)return;loaded=true;for(const n of ORDER){const m=META[
   const [x,y,w,h]=m.rect;const off=document.createElement('canvas');off.width=w;off.height=h;
   const mask=document.createElement('canvas');mask.width=w;mask.height=h;const c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,w,h);
   c.globalCompositeOperation='destination-in';
-  const gx=c.createLinearGradient(0,0,w,0);gx.addColorStop(0,'rgba(0,0,0,0)');gx.addColorStop(F/w,'#000');gx.addColorStop(1-F/w,'#000');gx.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gx;c.fillRect(0,0,w,h);
-  const gy=c.createLinearGradient(0,0,0,h);gy.addColorStop(0,'rgba(0,0,0,0)');gy.addColorStop(F/h,'#000');gy.addColorStop(1-F/h,'#000');gy.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gy;c.fillRect(0,0,w,h);
-  G[n]={v,off,oc:off.getContext('2d'),mask,m,on:false}}}
+  // no soft edge where the clip meets the video's own border (else the still painting shows through there)
+  const eL=x>1,eR=x+w<1918,eT=y>1,eB=y+h<1078,Z='rgba(0,0,0,0)';
+  const gx=c.createLinearGradient(0,0,w,0);gx.addColorStop(0,eL?Z:'#000');gx.addColorStop(F/w,'#000');gx.addColorStop(1-F/w,'#000');gx.addColorStop(1,eR?Z:'#000');c.fillStyle=gx;c.fillRect(0,0,w,h);
+  const gy=c.createLinearGradient(0,0,0,h);gy.addColorStop(0,eT?Z:'#000');gy.addColorStop(F/h,'#000');gy.addColorStop(1-F/h,'#000');gy.addColorStop(1,eB?Z:'#000');c.fillStyle=gy;c.fillRect(0,0,w,h);
+  /* clips cut at the video edge run right to it (hB,wR) */G[n]={v,off,oc:off.getContext('2d'),mask,m,on:false,hB:eB?h:1080-y,wR:eR?w:1920-x}}}
 setTimeout(load,2500); // fetch the clips after the village is up
 function tap(u,y,k){load();for(const n of ORDER){const h=HIT[n];if(!h||h[0]!==k||!G[n])continue;
     if(u>=h[1]&&u<=h[2]&&y>=h[3]&&y<=h[4]){const g=G[n];if(g.on)return true;
@@ -28,7 +30,7 @@ function tap(u,y,k){load();for(const n of ORDER){const h=HIT[n];if(!h||h[0]!==k|
 function frame(ctx,sx,sy,sc,vw,vh){for(const n of ORDER){const g=G[n];if(!g||!g.on)continue;const v=g.v;
     if(v.ended||(v.duration&&v.currentTime>=v.duration-.02)){g.on=false;continue}
     if(v.readyState<2)continue;const [x,y,w,h]=g.m.rect,k=g.m.panel;
-    const X=sx+(k*1920+x)*sc,Y=sy+y*sc,W=w*sc,H=h*sc;if(X>vw||Y>vh||X+W<0||Y+H<0)continue;
+    const X=sx+(k*1920+x)*sc,Y=sy+y*sc,W=g.wR*sc,H=g.hB*sc;if(X>vw||Y>vh||X+W<0||Y+H<0)continue;
     const d=v.duration||1,t=v.currentTime,a=Math.min(1,t/.12,(d-t)/.35);if(a<=0)continue;
     g.oc.globalCompositeOperation='copy';g.oc.drawImage(v,0,0,w,h);g.oc.globalCompositeOperation='destination-in';g.oc.drawImage(g.mask,0,0);
     ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.drawImage(g.off,X,Y,W,H);ctx.restore()}}
