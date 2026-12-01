@@ -489,7 +489,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
   api.key((e,down)=>{if(['Enter',' ','ArrowUp','ArrowRight'].includes(e.key)){held=down;return true}});
   const hidden=()=>SPOTS.some(s=>s.n!=='start'&&Math.abs(ex-s.x)<.14);
   const nearest=()=>SLEEP.reduce((a,b)=>Math.abs(b.x-ex)<Math.abs(a.x-ex)?b:a);
-  function stir(warn){ctl={mode:'stir',t:warn,who:nearest(),sus:0};ctl.who.mode='stir';if(!(window.SFXB&&SFXB.play('17B'))){sfx.note(330,.2);api.later(()=>sfx.note(294,.25),180)}}
+  function stir(warn){ctl={mode:'stir',t:warn,who:nearest(),sus:0};ctl.who.mode='stir'}
   if(window.__test)window.__test.g10=()=>({mode:ctl.mode,hidden:hidden(),ex,done,back:!!back});
   api.loop(dt=>{const w=C.w,h0=C.h,h=Math.min(h0,w*1.2),u=Math.min(w,h)/100;T+=dt;const go=T>1.6&&!done&&!back;
    ctx.fillStyle='#1b2244';ctx.fillRect(0,0,w,h0);if(h0>h){ctx.fillStyle='rgba(255,255,255,.035)';for(let wx=Math.floor(cam*10)/10;wx<cam+w/h+.1;wx+=.1)ctx.fillRect((wx-cam)*h,0,h*.035,h0-h);ctx.fillStyle='#3a2416';ctx.fillRect(0,0,w,h*.05);ctx.fillStyle='#2a180e';ctx.fillRect(0,h*.05,w,h*.012);for(let i=0;i<3;i++){const x=((i*.37+.2)*w);ctx.strokeStyle='#2f6b3a';ctx.lineWidth=h*.01;ctx.beginPath();ctx.moveTo(x-w*.15,h*.06);ctx.quadraticCurveTo(x,h*.12,x+w*.15,h*.06);ctx.stroke()}}ctx.save();ctx.translate(0,h0-h);
