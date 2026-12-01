@@ -244,15 +244,15 @@ const G8={title:'Ticket Punch',type:'Guessing',icon:'star',startLabel:'Tickets, 
     const gg=pt.glowG,pd=pt.pad;gg.save();gg.translate(pd,pd);glow(gg,x,y,r*3.2,'#ffd98a',.5);gg.restore()}
   /* -------- lit spots -------- */
   function spawnLit(){const free=[];pt.punched.forEach((v,i)=>{if(!v&&!lits.some(l=>l.set.includes(i)))free.push(i)});if(!free.length)return;
-    const c=free[(R()*free.length)|0],[cx,cy]=pt.holes[c];const near=free.map(i=>[i,Math.hypot(pt.holes[i][0]-cx,pt.holes[i][1]-cy)]).filter(a=>a[1]<pt.sp*1.75).sort((a,b)=>a[1]-b[1]).slice(0,8).map(a=>a[0]);
+    const c=free[(R()*free.length)|0],[cx,cy]=pt.holes[c];const near=free.map(i=>[i,Math.hypot(pt.holes[i][0]-cx,pt.holes[i][1]-cy)]).filter(a=>a[1]<pt.sp*2.6).sort((a,b)=>a[1]-b[1]).slice(0,16).map(a=>a[0]);
     let mx=0,my=0;near.forEach(i=>{mx+=pt.holes[i][0];my+=pt.holes[i][1]});lits.push({set:near,x:mx/near.length,y:my/near.length,age:0,life:3.4,born:T})}
   function remaining(){return pt.punched.filter(v=>!v).length}
   /* -------- input -------- */
   const toLocal=(x,y)=>{const{cx,cy,tw,th}=L;const tr=tform();const dx=x-tr.x,dy=y-tr.y,c=Math.cos(-tr.r),s=Math.sin(-tr.r);return[dx*c-dy*s+tw/2,dx*s+dy*c+th/2]};
   const toScreen=(x,y)=>{const{tw,th}=L;const tr=tform();const dx=x-tw/2,dy=y-th/2,c=Math.cos(tr.r),s=Math.sin(tr.r);return[tr.x+dx*c-dy*s,tr.y+dx*s+dy*c]};
   function tform(){const{cx,cy}=L;let x=cx,y=cy+Math.sin(T*1.7)*L.th*.012,r=Math.sin(T*1.1)*.012+Math.sin(T*2.9)*.004;if(shake>0){x+=Math.sin(T*70)*shake*6;y+=Math.cos(T*55)*shake*4}
-    if(phase==='enter'){const k=ease(flyT/.8);y+=(1-k)*(L.h*.8);r+=(1-k)*.25}
-    if(phase==='leave'){const k=easeIO(flyT/.9);x=lerp(x,L.w*.12,k);y=lerp(y,-L.th*.6,k);r+=k*-.4}return{x,y,r,s:phase==='leave'?1-easeIO(flyT/.9)*.6:1}}
+    if(phase==='enter'){const k=ease(flyT/.5);y+=(1-k)*(L.h*.8);r+=(1-k)*.25}
+    if(phase==='leave'){const k=easeIO(flyT/.55);x=lerp(x,L.w*.12,k);y=lerp(y,-L.th*.6,k);r+=k*-.4}return{x,y,r,s:phase==='leave'?1-easeIO(flyT/.55)*.6:1}}
   function punchLit(l){if(!l||phase!=='punch')return;lits.splice(lits.indexOf(l),1);const order=l.set.slice().sort((a,b)=>pt.holes[a][0]-pt.holes[b][0]);
     const quick=T-lastPunch<1.6;streak=quick?streak+1:1;lastPunch=T;const [sx,sy]=toScreen(l.x,l.y);toolX=sx;toolY=sy;toolClose=.16;shake=.22;
     const t0=snd.now();order.forEach((i,k)=>{api.later(()=>{if(!pt||pt.punched[i])return;cutHole(i);pt.n++;const[hx,hy]=toScreen(pt.holes[i][0],pt.holes[i][1]);for(let j=0;j<2;j++)chad.push({x:hx,y:hy,vx:(R()-.5)*120,vy:-40-R()*90,r:pt.r,rot:R()*6,vr:(R()-.5)*14,t:0})},k*38)});
@@ -273,16 +273,16 @@ const G8={title:'Ticket Punch',type:'Guessing',icon:'star',startLabel:'Tickets, 
     const row=el('div','d58-row');row.append(api.btn(`I’m ${p.name}, let’s go!`,'green',()=>{clearOv();phase='enter';flyT=0;whoosh()}),api.btn('Skip','ghost small',()=>{results.push({name:p.name,word:p.word,skipped:true});next()}));card.append(row);ov.append(card);api.stage.append(ov);
     setTimeout(()=>{const b=row.querySelector('button');b&&b.focus({preventScroll:true})},60);api.score(`Ticket ${idx+1} of ${people.length}`)}
   function whoosh(){const t=snd.now();snd.noise(t,.5,.18,'bandpass',600,1.2,4)}
-  function startPunch(){phase='punch';lits=[];spawnLit();api.later(spawnLit,500);api.later(()=>{if(phase==='punch'&&L.w>520)spawnLit()},1100);
+  function startPunch(){phase='punch';lits=[];spawnLit();spawnLit();api.later(()=>{if(phase==='punch'&&L.w>520)spawnLit()},250);
     bot=el('div','d58-bot');const b=api.btn('I know it!','green',()=>guess());b.classList.add('d58-know');bot.append(b);api.stage.append(bot)}
   function guess(){if(phase!=='punch')return;const pct=pt.n/pt.holes.length;phase='reveal';lits=[];clearOv();
-    const rest=pt.holes.map((h,i)=>i).filter(i=>!pt.punched[i]).sort((a,b)=>pt.holes[a][0]-pt.holes[b][0]||pt.holes[a][1]-pt.holes[b][1]);const per=Math.min(22,1400/Math.max(1,rest.length));const t0=snd.now();
+    const rest=pt.holes.map((h,i)=>i).filter(i=>!pt.punched[i]).sort((a,b)=>pt.holes[a][0]-pt.holes[b][0]||pt.holes[a][1]-pt.holes[b][1]);const per=Math.min(14,700/Math.max(1,rest.length));const t0=snd.now();
     rest.forEach((i,k)=>{api.later(()=>{if(!pt)return;cutHole(i);const[hx,hy]=toScreen(pt.holes[i][0],pt.holes[i][1]);if(k%3===0)chad.push({x:hx,y:hy,vx:(R()-.5)*100,vy:-30-R()*80,r:pt.r,rot:R()*6,vr:(R()-.5)*14,t:0});toolX=hx;toolY=hy;toolClose=.05},k*per)});
     for(let k=0;k<rest.length;k+=4)chunk(t0+k*per/1000,.45);
-    api.later(()=>{reveal={t:0,pct};[0,4,7,12].forEach((s,k)=>snd.osc(mf(72+s),snd.now()+k*.09,.9,.06,'triangle'));askRight(pct)},rest.length*per+350)}
+    api.later(()=>{reveal={t:0,pct};[0,4,7,12].forEach((s,k)=>snd.osc(mf(72+s),snd.now()+k*.09,.9,.06,'triangle'));askRight(pct)},rest.length*per+200)}
   function askRight(pct){ov=el('div','d58-ov');ov.style.justifyContent='flex-end';ov.style.paddingBottom='clamp(10px,2.5vmin,24px)';const card=el('div','d58-card',`<p style="margin:0 0 .5em"><b>${pt.person.name}</b>, did you guess your word?</p>`);card.style.padding='12px 22px';
     const row=el('div','d58-row');const done=ok=>{results.push({name:pt.person.name,word:pt.person.word,pct,ok});clearOv();doStamp()};row.append(api.btn('Yes, I got it!','green',()=>done(true)),api.btn('Not quite','ghost',()=>done(false)));card.append(row);ov.append(card);api.stage.append(ov);setTimeout(()=>row.firstChild.focus({preventScroll:true}),60)}
-  function doStamp(){phase='stamp';stamp={t:0};api.later(()=>{const t=snd.now();snd.noise(t,.2,.6,'lowpass',260,1);snd.osc(90,t,.2,.35,'sine',.6)},260);api.later(()=>{phase='leave';flyT=0;whoosh()},1500)}
+  function doStamp(){phase='stamp';stamp={t:0};api.later(()=>{const t=snd.now();snd.noise(t,.2,.6,'lowpass',260,1);snd.osc(90,t,.2,.35,'sine',.6)},260);api.later(()=>{phase='leave';flyT=0;whoosh()},850)}
   function next(){reveal=null;stamp=null;idx++;if(idx<people.length)handover();else finale()}
   function finale(){phase='finale';clearOv();const best=results.filter(r=>r.ok&&!r.skipped).sort((a,b)=>a.pct-b.pct)[0];
     ov=el('div','d58-ov');ov.style.justifyContent='flex-end';const card=el('div','d58-card');card.style.padding='12px 22px';
@@ -294,9 +294,9 @@ const G8={title:'Ticket Punch',type:'Guessing',icon:'star',startLabel:'Tickets, 
   newTicket(people[0]);
   /* -------- draw -------- */
   api.loop((dt)=>{T+=dt;const{w,h}=L;shake=Math.max(0,shake-dt*1.6);toolClose=Math.max(0,toolClose-dt);
-    if(phase==='enter'){flyT+=dt;if(flyT>=.8)startPunch()}
-    if(phase==='leave'){flyT+=dt;if(flyT>=.9){{const M=off(pt.c.cw,pt.c.ch);M.g.drawImage(pt.c,0,0,pt.c.cw,pt.c.ch);M.g.globalCompositeOperation='destination-over';M.g.fillStyle='#ffe7b0';M.g.fill(toPath(pt.shape.map(([x,y])=>[x+pt.pad,y+pt.pad]),true,0,1));M.g.globalCompositeOperation='lighter';M.g.globalAlpha=.6;M.g.drawImage(pt.glowC,0,0,pt.c.cw,pt.c.ch);collected.push({c:M.c,pad:pt.pad,name:pt.person.name})}next()}}
-    if(phase==='punch'){for(let i=lits.length-1;i>=0;i--){const l=lits[i];l.age+=dt;if(l.age>l.life){lits.splice(i,1);api.later(spawnLit,250)}}if(!lits.length&&remaining()>0&&!lits.pending){lits.pending=1;api.later(()=>{lits.pending=0;if(phase==='punch'&&!lits.length)spawnLit()},300)}
+    if(phase==='enter'){flyT+=dt;if(flyT>=.5)startPunch()}
+    if(phase==='leave'){flyT+=dt;if(flyT>=.55){{const M=off(pt.c.cw,pt.c.ch);M.g.drawImage(pt.c,0,0,pt.c.cw,pt.c.ch);M.g.globalCompositeOperation='destination-over';M.g.fillStyle='#ffe7b0';M.g.fill(toPath(pt.shape.map(([x,y])=>[x+pt.pad,y+pt.pad]),true,0,1));M.g.globalCompositeOperation='lighter';M.g.globalAlpha=.6;M.g.drawImage(pt.glowC,0,0,pt.c.cw,pt.c.ch);collected.push({c:M.c,pad:pt.pad,name:pt.person.name})}next()}}
+    if(phase==='punch'){for(let i=lits.length-1;i>=0;i--){const l=lits[i];l.age+=dt;if(l.age>l.life){lits.splice(i,1);api.later(spawnLit,120)}}if(!lits.length&&remaining()>0&&!lits.pending){lits.pending=1;api.later(()=>{lits.pending=0;if(phase==='punch'&&!lits.length)spawnLit()},300)}
       if(remaining()===0)guess();if(selLit>=lits.length)selLit=0}
     /* window view */
     ctx.save();ctx.clip(L.winPath);const{x:wx,y:wy,w:ww,h:wh}=L.win;land.draw(ctx,wx,wy,ww,wh,T*ww*.08,T,[.1,.12]);
