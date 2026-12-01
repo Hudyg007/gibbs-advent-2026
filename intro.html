@@ -68,7 +68,7 @@ const CONFIG = {
     "Morning everyone",
     "Even though I'm not here for the start of the holidays",
     "I thought I'd build you all something to keep you entertained",
-    "One door a day, December 1 to 25",
+    "One door a day, December\u00a01\u00a0to\u00a025",
     "Something small for you all to enjoy",
     "Merry Christmas. Love, Hudson"
   ],
@@ -302,7 +302,11 @@ function setup(){
   cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
   const textFont = Math.max(13, Math.min(20, Math.round(H/46)));
   const lineH = Math.round(textFont*1.3);
-  const textPx = lineH*4 + 58;
+  // room for the whole message at once, wrapped at this width (glitch sweep, Dec 1); never less than the old 4 lines
+  ctx.font = `${textFont}px Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace`;
+  const wrapW = Math.min(W*0.86, 640), need = CONFIG.lines.reduce((n,s)=>n + wrapPx(s, wrapW).length, 0);
+  const msgRows = Math.max(4, Math.min(need, Math.floor((H*0.5 - 58)/lineH)));
+  const textPx = lineH*msgRows + 58;
   // the tree is always centred (Hudson, Dec 1). The message box sits under the presents, over the last rows of snowy ground,
   // so the tree shrinks just enough for it to fit (GROUND = rows of plain ground under the presents)
   const GROUND = 8;
@@ -315,7 +319,7 @@ function setup(){
   oy = Math.max(0, (H - chh*(ROWS - GROUND) - textPx)/2);
   textTop = Math.min(oy + chh*(ROWS - GROUND) + 6, H - textPx + 10);
   textW = Math.min(W*0.86, 640); textX = (W - textW)/2;
-  L = { textFont, lineH, textTop, textW, textX, side, aspect: (COLS*cw)/(ROWS*chh) };
+  L = { textFont, lineH, msgRows, textTop, textW, textX, side, aspect: (COLS*cw)/(ROWS*chh) };
   atlas = new Array(95*QL*QL*QL*2).fill(null); bloomA = null;
   if (!P) P = build();
   rng = mulberry32(5);
@@ -644,6 +648,9 @@ function frame(stamp){
   // banner, in the message colours
   ctx.globalAlpha = UIA;
   const pb = UIA > 0 ? seg(t, T.banner[0], T.banner[1]) : 0;
+  // the banner is drawn a little smaller, with a margin, so it clears the screen edges and the star (glitch sweep, Dec 1)
+  const BS = 0.8, bTop0 = oy + chh*(0.6 + 0.4*BS), bAnchor = oy + chh*0.6 + Math.max(0, 16 - bTop0);
+  ctx.save(); ctx.translate(W/2, bAnchor); ctx.scale(BS, BS); ctx.translate(-W/2, -bAnchor);
   if (pb > 0 && pb < 1) for (const c of banner){
     if (c.order > pb){ if (c.order - pb < 0.06 && Math.random()<.5) putc(c.x, c.y, CI("x%*&"[(Math.random()*4)|0]), 0.3, 0.3, 0.3); continue; }
     const tint = [RED, GOLD, GREEN][(c.i + Math.floor(t*1.5)) % 3];        // one colour per letter, cycling
@@ -667,6 +674,7 @@ function frame(stamp){
     }
     ctx.drawImage(bannerCv, 0, oy, W, chh*9);
   }
+  ctx.restore();
   ctx.globalAlpha = 1;
 
   // glow: a tight layer and a wide one made from it (Renderer.glow)
@@ -752,7 +760,7 @@ function drawDialogue(t){
     const full = i < typed.line ? lines[i] : lines[i].slice(0, typed.ch);
     wrapPx(full, maxW).forEach((w,j,arr)=>out.push({ s:w, cur: i===typed.line && j===arr.length-1 }));
   }
-  const avail = L.side ? 9 : 4, show = out.slice(-avail);
+  const avail = L.side ? 9 : (L.msgRows||4), show = out.slice(-avail);
   ctx.fillStyle = 'rgba(4,6,12,0.82)'; ctx.fillRect(x0-14, L.textTop-8, maxW+28, L.lineH*avail+16);
   let y = L.textTop;
   for (const o of show){

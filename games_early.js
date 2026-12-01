@@ -696,7 +696,7 @@ NEW[2]={title:'Trap the Burglars',type:'Puzzle',icon:'gift',startLabel:'Set the 
   let G={a:40,b:20,c:22,ox:0,oy:0,TW:80};
   const dark=document.createElement('canvas'),dx=dark.getContext('2d');
   const outside=Array.from({length:40},()=>({x:R(),y:R(),v:.05+R()*.08}));
-  function layout(){const w=C.w,h=C.h,top=h<500?34:Math.max(40,h*.08),fs=Math.max(13,Math.min(w,h)/100*2.5),bot=Math.max(h<500?50:Math.max(58,h*.1),reserve+fs*2.6);const TW=Math.min(w/10.9,(h-top-bot)/(5.25+H3.WALL*.55));G={TW,a:TW/2,b:TW/4,c:TW*.55,ox:w/2-1.5*TW/2,oy:top+(h-top-bot-TW*(5.25+H3.WALL*.55))/2+H3.WALL*TW*.55}}
+  function layout(){const w=C.w,h=C.h,top=h<500?34:Math.max(40,h*.08),fs=Math.max(13,Math.min(w,h)/100*2.5),bot=Math.max(h<500?50:Math.max(58,h*.1),reserve+fs*2.6);const tall=h>w*1.3,TW=Math.min(tall?w/8.3:w/10.9,(h-top-bot)/(5.25+H3.WALL*.55));G={TW,a:TW/2,b:TW/4,c:TW*.55,ox:w/2-(tall?1.0:1.5)*TW/2,oy:top+(h-top-bot-TW*(5.25+H3.WALL*.55))/2+H3.WALL*TW*.55}}
   const P=(x,y,z=0)=>[G.ox+(x-y)*G.a,G.oy+(x+y)*G.b-z*G.c];
   const isLit=i=>H3.spots[i].lit||known.has(i);
   function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke()}}

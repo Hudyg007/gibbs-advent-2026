@@ -12,7 +12,7 @@ const ORDER=['owl','skates','sled','deer','rabbit','fox','fire','reindeer'];
 const F=14; // feather width in video px
 const G={};let loaded=false;
 function load(){if(loaded)return;loaded=true;for(const n of ORDER){const m=META[n];if(!m)continue;
-  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src='v/gag_'+n+'.mp4?v=c82499d6';
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src='v/gag_'+n+'.mp4?v=305a6c04';
   const [x,y,w,h]=m.rect;const off=document.createElement('canvas');off.width=w;off.height=h;
   const mask=document.createElement('canvas');mask.width=w;mask.height=h;const c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,w,h);
   c.globalCompositeOperation='destination-in';

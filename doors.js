@@ -52,7 +52,7 @@ const css=`
 .treat .fact{display:flex;gap:14px;align-items:flex-start;margin:.8em 0}.treat .fact img{width:clamp(36px,6vmin,56px);flex:none}
 .treat .icon{float:right;width:clamp(80px,16vmin,150px);margin:0 0 10px 16px}
 .treat .bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:1.2em}
-@media (max-width:600px){.ghead .holly{display:none}.ghead h2{white-space:normal;font-size:19px}}
+@media (max-width:600px){.ghead .holly{display:none}.ghead{flex-wrap:wrap;row-gap:2px;justify-content:flex-end}.ghead .tt{order:1;flex:1 0 100%}.ghead .eb{font-size:10px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghead h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px}}
 @media (prefers-reduced-motion:reduce){#game,.gbook{transition:none}.stars img.pop{animation:none}}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.append(st);
@@ -96,7 +96,7 @@ function audioKick(){try{typeof audio==='function'&&audio()}catch(e){}}
 /* ---- screens ---- */
 function head(day,kind,title){root.querySelector('#gEb').textContent=`December ${day} · ${kind}`;root.querySelector('#gTitle').textContent=title}
 function show(){if(!root.hidden)return;root.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.add('show')))}
-function intro(day){cleanup();const g=GAMES[day];head(day,g.type,g.title);
+function intro(day){cleanup();const g=GAMES[day];head(day,g.type,g.title);(g.preload||[]).forEach(pic);
   const api=makeApi();const d=api.center(`<img class="big" alt="" src="${ICON(g.icon)}"><div class="tag">${g.type} game · everyone plays together</div><h3>${g.title}</h3><p>${g.how}</p>`);
   const row=el('div','grow');row.append(api.btn(g.startLabel||'Let’s play!','',()=>play(day)),api.btn('Today’s treat','ghost',()=>treat(day)));d.append(row);
   setTimeout(()=>row.firstChild.focus({preventScroll:true}),60)}

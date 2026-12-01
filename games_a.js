@@ -139,7 +139,7 @@ GAMES[1]={title:'Snowflake Jar',type:'Catch',icon:'snowflake',
    ctx.restore();
    fx.draw(ctx,dt,u);
    if(streak>=5){ctx.save();ctx.globalAlpha=.85+.15*Math.sin(T*6);text(ctx,`Sparkle streak ×2  (${streak})`,w/2,u*13,u*3.6,'#bff3ff','#1d2a5a');ctx.restore()}
-   if(T<4&&!done){ctx.save();ctx.globalAlpha=clamp(4-T,0,1);text(ctx,`${NAME} is catching snowflakes before the train leaves!`,w/2,h*.33,u*4.2,'#fff3c4','#1d2a5a');ctx.restore()}
+   if(T<4&&!done){ctx.save();ctx.globalAlpha=clamp(4-T,0,1);{const m=`${NAME} is catching snowflakes before the train leaves!`;text(ctx,m,w/2,h*.33,Math.min(u*4.2,w*.92/(m.length*.56)),'#fff3c4','#1d2a5a')};ctx.restore()}
    readyGo(ctx,w,h,T);api.score(`Score ${score} · ${fmt(time)}`);
    if(time<=0&&!done){done=true;items=[];api.later(()=>api.end({stars:score>=45?3:score>=22?2:score>0?1:0,title:score>=45?'A jar full of winter!':'Lovely catching!',text:`${NAME} caught <b>${caught}</b> snowflakes for <b>${score}</b> points. Best sparkle streak: <b>${best}</b>. Next turn, someone else gets the jar!`}),600)}});
  }};
@@ -196,7 +196,7 @@ function present(ctx,x,y,w,h,c,rib,rot=0){ctx.save();ctx.translate(x,y);ctx.rota
 const WRAPS=[[['#e0474f','#a3202b'],'#f5d36a'],[['#4a9a63','#22603a'],'#f8f1e0'],[['#4f86cf','#2a5296'],'#f5d36a'],[['#f2c14e','#c48a1c'],'#c62f3a'],[['#a066c9','#6a3a96'],'#f8f1e0'],[['#f6f1e6','#d9ccb0'],'#c62f3a']];
 
 /* ===== Door 7: Stack the Presents (gets faster, with funny-shaped wrapped toys) ===== */
-GAMES[7]={title:'Stack the Presents',type:'Timing',icon:'gift',
+GAMES[7]={title:'Stack the Presents',type:'Timing',icon:'gift',preload:['northpole.jpg'],
  how:'Santa’s crane swings presents back and forth, faster and faster. Tap (or press OK) to drop each one onto the pile. Watch out for the funny-shaped ones like the bike and the beach ball! Land one right in the middle for a Perfect bonus. Three wobbly drops and it’s over.',
  start(api){const C=api.canvas(),ctx=C.ctx,bg=api.pic('northpole.jpg');
   let stack=[],falling=null,lost=[],lives=3,T=0,sw=0,cam=0,done=false,msg=null,score=0,combo=0,lean=0,wob=0,count=0;

@@ -67,7 +67,7 @@ function cached(key,w,h,draw){const c=cached.m||(cached.m={});let o=c[key];const
 // the shared family characters live in family.js; load it if the page hasn't
 if(!window.FAMILY&&!document.querySelector('script[src*="family.js"]')){const s=document.createElement('script');s.src='family.js';s.charset='utf-8';document.head.append(s)}
 const RIDERS=[['kevin','Kevin'],['cali','Cali'],['hudson','Hudson'],['sterling','Sterling'],['jasper','Jasper'],['bowen','Bowen'],['mattia','Mattia']];
-const zipCss=`.zpick{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vmin,18px);padding:12px;z-index:2}
+const zipCss=`.zpick{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vmin,18px);padding:12px;z-index:2;background:radial-gradient(ellipse at 50% 50%,rgba(10,12,32,.72) 0,rgba(10,12,32,.45) 55%,rgba(10,12,32,.15) 100%)}
 .zpick h3{margin:0;font:400 clamp(24px,5vmin,46px)/1 var(--tag);color:#fff3c4;text-shadow:0 2px 0 #1a1030,0 0 14px rgba(0,0,0,.6);text-align:center}
 .zpick .row{display:flex;flex-wrap:wrap;gap:clamp(6px,1.4vmin,14px);justify-content:center;max-width:980px}
 .zpick button{border:0;cursor:pointer;border-radius:16px;background:linear-gradient(#fbf3dc,#ead7ac);box-shadow:0 4px 0 #a5762a,0 8px 16px rgba(0,0,0,.35);padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 clamp(13px,2vmin,18px)/1 var(--ui);color:#3b2414}

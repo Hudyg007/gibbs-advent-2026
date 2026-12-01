@@ -10,11 +10,12 @@
 }
 html,body{height:100%}
 body{background:var(--night);color:#fff;font-family:var(--ui);overflow:hidden;touch-action:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+body>canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gl{cursor:grab} #gl.drag{cursor:grabbing}
 #vstrip{position:fixed;left:0;top:0;width:5760px;height:1080px;transform-origin:0 0;will-change:transform;pointer-events:none;background:#1b2a4a}
 #vstrip video{position:absolute;top:0;width:1920px;height:1080px;display:block;object-fit:fill}
 #vstrip video:nth-child(1){left:0}#vstrip video:nth-child(2){left:1920px}#vstrip video:nth-child(3){left:3840px}
+#vstrip{background:transparent}#vstrip video:nth-child(2),#vstrip video:nth-child(3){width:1922px;margin-left:-1px} /* panels overlap by a pixel so no dark line shows at the joins */
 body.video #gl{opacity:0} body.video #fx,body.video #snowNear{display:none}
 body.gameOn #vstrip{filter:blur(6px) brightness(.8)}
 #fx,#fxP,#snowNear{pointer-events:none}
@@ -72,6 +73,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:bl
   box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
 .leaf:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #doorway.opened .leaf{transform:rotateY(-108deg);pointer-events:none}
+.leaf .wreath,.leaf .hint{transition:opacity .2s}#doorway.opened .leaf .wreath,#doorway.opened .leaf .hint{opacity:0;animation:none;transition:opacity .15s .55s} /* the inside of the door: no backwards number */
 .leaf .hinge{position:absolute;left:0;width:34%;height:3.2%;background:#2b2b2b;border-radius:0 6px 6px 0}
 .leaf .knob{position:absolute;right:9%;top:56%;width:7%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#b8862f 60%,#6b4a12)}
 .leaf .wreath{position:absolute;left:50%;top:30%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,transparent 46%,#1f5a35 47%,#2f7a4a 60%,#1f5a35 72%,transparent 73%);display:grid;place-items:center}

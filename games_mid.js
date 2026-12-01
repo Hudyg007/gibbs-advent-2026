@@ -491,7 +491,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
   const nearest=()=>SLEEP.reduce((a,b)=>Math.abs(b.x-ex)<Math.abs(a.x-ex)?b:a);
   function stir(warn){ctl={mode:'stir',t:warn,who:nearest(),sus:0};ctl.who.mode='stir'}
   if(window.__test)window.__test.g10=()=>({mode:ctl.mode,hidden:hidden(),ex,done,back:!!back});
-  api.loop(dt=>{const w=C.w,h0=C.h,h=Math.min(h0,w*1.2),u=Math.min(w,h)/100;T+=dt;const go=T>1.6&&!done&&!back;
+  api.loop(dt=>{const w=C.w,h0=C.h,h=Math.min(h0,w*1.2,w/1.25),u=Math.min(w,h)/100;T+=dt;const go=T>1.6&&!done&&!back;
    ctx.fillStyle='#1b2244';ctx.fillRect(0,0,w,h0);if(h0>h){ctx.fillStyle='rgba(255,255,255,.035)';for(let wx=Math.floor(cam*10)/10;wx<cam+w/h+.1;wx+=.1)ctx.fillRect((wx-cam)*h,0,h*.035,h0-h);ctx.fillStyle='#3a2416';ctx.fillRect(0,0,w,h*.05);ctx.fillStyle='#2a180e';ctx.fillRect(0,h*.05,w,h*.012);for(let i=0;i<3;i++){const x=((i*.37+.2)*w);ctx.strokeStyle='#2f6b3a';ctx.lineWidth=h*.01;ctx.beginPath();ctx.moveTo(x-w*.15,h*.06);ctx.quadraticCurveTo(x,h*.12,x+w*.15,h*.06);ctx.stroke()}}ctx.save();ctx.translate(0,h0-h);
    const moving=go&&held;
    // danger cycle
@@ -504,7 +504,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
     CREAKS.forEach(c=>{if(before<c&&ex>=c){creakT=.8;fx.add(0,0,'');if(ctl.mode==='sleep')stir(.55);if(!(window.SFXB&&SFXB.play('17E')))sfx.note(140,.3)}});
     if(ex>=GOAL&&!done){done=true;if(!(window.SFXB&&SFXB.play('17F')))sfx.good()}}
    if(back){back.t+=dt;ex=lerp(back.from,check,ease(Math.min(1,back.t/.9)));if(back.t>1.1)back=null}
-   cam+=((ex-.42*w/h)-cam)*Math.min(1,dt*4);cam=clamp(cam,0,5.6-w/h);
+   cam+=((ex-(w/h<1.5?.3:.42)*w/h)-cam)*Math.min(1,dt*4);cam=clamp(cam,0,5.6-w/h);
    const X=wx=>(wx-cam)*h,FY=h*.84;
    // ---- the room ----
    let g=ctx.createLinearGradient(0,0,0,FY);g.addColorStop(0,'#1d2448');g.addColorStop(1,'#2e3560');ctx.fillStyle=g;ctx.fillRect(0,0,w,FY);
