@@ -15,7 +15,7 @@ html,body{height:100%}
 body{background:var(--night);color:#fff;font-family:var(--ui);overflow:hidden;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gl{cursor:grab} #gl.drag{cursor:grabbing}
-#fx,#snowNear{pointer-events:none}
+#fx,#fxP,#snowNear{pointer-events:none}
 #snowNear{width:100%;height:100%}
 #tags{position:fixed;inset:0;pointer-events:none}
 .spot{position:absolute;left:0;top:0;width:var(--ts,40px);height:var(--ts,40px);margin:calc(var(--ts,40px)/-2) 0 0 calc(var(--ts,40px)/-2);border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:opacity .5s;will-change:transform}
@@ -57,7 +57,7 @@ body.intro .panel,body.intro .spot{opacity:0;pointer-events:none}
 #doorway.film .inside .card{opacity:0!important;transform:translateY(12px)!important;transition:none}
 /* while a game is open the village is frozen: blur it once instead of a live backdrop blur every frame */
 body.gameOn #game{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(8,14,32,.6)!important}
-body.gameOn #gl,body.gameOn #fx,body.gameOn #snowNear{filter:blur(6px) brightness(.8)}
+body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:blur(6px) brightness(.8)}
 .card .eyebrow{font-size:clamp(12px,1.6vh,16px);letter-spacing:.14em;text-transform:uppercase;color:#7a3b12}
 .card h2{margin:0;font-family:var(--tag);font-weight:400;font-size:clamp(22px,3.6vh,40px);line-height:1.05;color:var(--berry);text-wrap:balance}
 .card p{margin:0;font-size:clamp(13px,1.8vh,18px)}
@@ -87,6 +87,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #snowNear{filter:blur(6px) brightnes
 
 <canvas id="gl"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
+<canvas id="fxP" aria-hidden="true"></canvas>
 <div id="tags"></div>
 <canvas id="snowNear" aria-hidden="true"></canvas>
 <div id="tod" class="panel" role="group" aria-label="Time of day">
@@ -247,14 +248,14 @@ setInterval(()=>{if(todKey==='auto'&&to!==TOD[autoTod()])setTod('auto')},60000);
 /* ---------- camera ---------- */
 let vw,vh,dpr;const cam={cx:S1+.5,cy:.5,z:1};let home={cx:S1+.5,cy:.5,z:1},tween=null,zoomed=false;
 let off={x:0,y:0},offT={x:0,y:0},hoverOn=false;
-const fx=document.getElementById('fx'),g=fx.getContext('2d');const snowCv=document.getElementById('snowNear'),sg=snowCv.getContext('2d');
+const fx=document.getElementById('fx'),gFx=fx.getContext('2d');let g=gFx;const fxP=document.getElementById('fxP'),gP=fxP.getContext('2d'); /* people get their own layer: night dimming is a CSS filter on it (a canvas filter per shape cost ~6 ms a frame) */const snowCv=document.getElementById('snowNear'),sg=snowCv.getContext('2d');
 function baseVis(){const A=vw/vh;return A>IMG_R?[1,IMG_R/A]:[A/IMG_R,1]}
 function vis(){const b=baseVis();return[b[0]*.94/cam.z,b[1]*.94/cam.z]}
 function clampCam(c){const v=[baseVis()[0]*.94/c.z,baseVis()[1]*.94/c.z];c.cx=clamp(c.cx,v[0]/2+.015,WORLD-v[0]/2-.015);c.cy=clamp(c.cy,v[1]/2+.015,1-v[1]/2-.015);return c}
 /* performance: the painting is drawn at most 1.5x the CSS pixels (and less if the device can't keep up); the effects layer at most 1.5x; the near snow at half size */
 let gdpr=1,QA=1,LITE=false,glDirty=true,glSig='',glT=0;const QMAX=1.25;
-function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.5,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=Math.round(vw*gdpr);G.height=Math.round(vh*gdpr);fx.width=vw*dpr;fx.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
-  gl.viewport(0,0,G.width,G.height);g.setTransform(dpr,0,0,dpr,0,0);sg.setTransform(.5,0,0,.5,0,0);clampCam(cam);clampCam(home);
+function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.5,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=Math.round(vw*gdpr);G.height=Math.round(vh*gdpr);fx.width=fxP.width=vw*dpr;fx.height=fxP.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
+  gl.viewport(0,0,G.width,G.height);gFx.setTransform(dpr,0,0,dpr,0,0);gP.setTransform(dpr,0,0,dpr,0,0);sg.setTransform(.5,0,0,.5,0,0);clampCam(cam);clampCam(home);
   document.documentElement.style.setProperty('--ts',Math.round(clamp(Math.max(vw,vh*IMG_R)*.03,30,64))+'px');makeSnow()}
 const depthAt=y=>{const s=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};return s(.22,.42,y)*.35+s(.42,.7,y)*.35+s(.7,1,y)*.3};
 // image position (0..1) -> screen px, matching the shader's parallax
@@ -625,7 +626,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   if(window.REINDEER){REINDEER.update(dt);REINDEER.draw(g,{toScreen,vw,vh,dpr,cur,T});}
   if(owlBlink>0){owlBlink=Math.max(0,owlBlink-dt*.9);const shut=(owlBlink>.75&&owlBlink<.88)||(owlBlink>.45&&owlBlink<.58);const wink=owlBlink<.35&&owlBlink>.05;
     [[-.00496,0],[.00496,0]].forEach(([ex],i)=>{if(!shut&&!(wink&&i===1))return;const [px,py]=toScreen(FOREST.owlEye[0]+ex,FOREST.owlEye[1],0);g.fillStyle='#efe8dc';g.beginPath();g.ellipse(px,py,sc*3.3,sc*3.1,0,0,6.283);g.fill();g.strokeStyle='#2a2220';g.lineWidth=Math.max(1,sc*.7);g.beginPath();g.moveTo(px-sc*2.7,py-sc*.2);g.quadraticCurveTo(px,py+sc*1.6,px+sc*2.7,py-sc*.2);g.stroke()})}
-  const PA=1;g.filter=cur.people<.99?`brightness(${cur.people})`:'none';
+  const PA=1;gP.clearRect(0,0,vw,vh);g=gP;{const b=cur.people<.99?cur.people.toFixed(2):'1';if(fxP._b!==b){fxP._b=b;fxP.style.filter=b==='1'?'':`brightness(${b})`}}
   // the labradoodle drags her owner across the square after a squirrel (dogscene.js)
   if(window.DOGSCENE){const ts=(X,Y)=>toScreen(X/2752,Y/1536,1);const q=ts(1380,960);const seen=!zoomed&&q[0]>-40&&q[0]<vw+40&&q[1]>0&&q[1]<vh;DOGSCENE.update(dt,seen);
     if(q[0]>-vw&&q[0]<vw*2)DOGSCENE.draw(g,{ts,dpr,glc,dt})}
@@ -669,7 +670,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   singers.forEach(([c,h,hair],i)=>{const [px,py]=toScreen(CAROL.x+(i-1.5)*.0075,CAROL.y+(i%2)*.004);const bob=Math.abs(Math.sin(T*(singing?6:2)+i))*sc*(singing?2.5:.8);
     const p={coat:c,hat:h,hair,face:1,hatPop:(i===2&&highNote&&singing>0)?clamp(1-singing/1.2,0,1):0,mouth:singing>0};person(px,py-bob,sc*(i===2?19:17),p,'sing',T)});
   if(singing){g.fillStyle='#fff3c4';g.font=`${Math.round(sc*13)}px Georgia, serif`;for(let i=0;i<5;i++){const ph=(T*.6+i/5)%1;const [px,py]=toScreen(CAROL.x+(i-2)*.008+Math.sin(ph*6+i)*.004,CAROL.y-.035-ph*.06);g.globalAlpha=Math.sin(ph*Math.PI)*PA;g.fillText(i%2?'♪':'♫',px,py)}}
-  g.globalAlpha=1;g.filter='none';
+  g.globalAlpha=1;g=gFx;
   // bursts: stars over a fallen skater, snow puffs
   for(let i=burst.length-1;i>=0;i--){const b=burst[i];b.t+=dt;
     if(b.kind==='star'){const s=b.ref;const a=b.a+b.t*4;const px=s.px+Math.cos(a)*sc*7,py=s.py-sc*20+Math.sin(a)*sc*2.5;g.globalAlpha=Math.max(0,1-b.t/1.8);starPath(px,py,sc*2.6);if(b.t>1.8)burst.splice(i,1)}
@@ -677,9 +678,10 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
     else{const px=b.x+Math.cos(b.a)*sc*14*b.t,py=b.y+Math.sin(b.a)*sc*9*b.t;softDot(px,py,sc*(4+b.t*6),'rgba(250,252,255,A)',Math.max(0,.9-b.t*1.3));if(b.t>.8)burst.splice(i,1)}}
   g.globalAlpha=1;
   // far snow in front of the painting
-  g.fillStyle='#fff';flakesFar.forEach(f=>{f.y+=(14+f.r*16)*dt;f.p+=dt;f.x+=Math.sin(f.p)*f.r*.25-off.x*f.r*2;if(f.y>vh+4){f.y=-4;f.x=Math.random()*vw}if(f.x<-5)f.x=vw+5;if(f.x>vw+5)f.x=-5;g.globalAlpha=.35+f.r*.35;g.beginPath();g.arc(f.x,f.y,f.r,0,6.283);g.fill()});
+  g.fillStyle='#fff';const FB=[[],[],[],[]];flakesFar.forEach(f=>{f.y+=(14+f.r*16)*dt;f.p+=dt;f.x+=Math.sin(f.p)*f.r*.25-off.x*f.r*2;if(f.y>vh+4){f.y=-4;f.x=Math.random()*vw}if(f.x<-5)f.x=vw+5;if(f.x>vw+5)f.x=-5;FB[Math.min(3,((f.r-.5)/1.4*4)|0)].push(f)});
+  FB.forEach((b,i)=>{if(!b.length)return;g.globalAlpha=.35+(.5+(i+.5)*.35)*.35;g.beginPath();b.forEach(f=>{g.moveTo(f.x+f.r,f.y);g.arc(f.x,f.y,f.r,0,6.283)});g.fill()}); // far snow in 4 batches, not one fill per flake
   g.globalAlpha=1;
-  sg.clearRect(0,0,vw,vh);sg.fillStyle='#fff';flakesNear.forEach(f=>{f.y+=(22+f.r*9)*dt*(zoomed?1.6:1);f.p+=dt*.7;f.x+=Math.sin(f.p)*f.r*.35-off.x*f.r*6;if(f.y>vh+10){f.y=-10;f.x=Math.random()*vw}if(f.x<-10)f.x=vw+10;if(f.x>vw+10)f.x=-10;sg.globalAlpha=.55;sg.beginPath();sg.arc(f.x,f.y,f.r,0,6.283);sg.fill()});
+  sg.clearRect(0,0,vw,vh);sg.fillStyle='#fff';sg.globalAlpha=.55;sg.beginPath();flakesNear.forEach(f=>{f.y+=(22+f.r*9)*dt*(zoomed?1.6:1);f.p+=dt*.7;f.x+=Math.sin(f.p)*f.r*.35-off.x*f.r*6;if(f.y>vh+10){f.y=-10;f.x=Math.random()*vw}if(f.x<-10)f.x=vw+10;if(f.x>vw+10)f.x=-10;sg.moveTo(f.x+f.r,f.y);sg.arc(f.x,f.y,f.r,0,6.283)});sg.fill();
   // tags follow the 3D camera
   for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);const tr=`translate(${Math.round(px)}px,${Math.round(py)}px)`;if(b._tr!==tr){b._tr=tr;b.style.transform=tr}}
   requestAnimationFrame(frame)}
