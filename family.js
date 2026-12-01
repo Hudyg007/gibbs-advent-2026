@@ -109,7 +109,7 @@ function drawPerson(S,x,gy,H,t,opts){
   const W=p=>{let dx=p[0]-x,dy=p[1]-gy;const cs=Math.cos(lean),sn=Math.sin(lean);let rx=dx*cs-dy*sn,ry=dx*sn+dy*cs;rx*=spinX*face;return[x+rx,gy+ry]};
   return{hand:W(out.hand),handL:W(out.handL),head:W(out.head),grip:W(out.grip),top:W([x,out.top])[1],x}}
 function drawBody(S,x,gy,H,t,walk,pose,K,opts){
-  const st=S.st,h=H/S.heads;LW=Math.max(.4,H*.0072);LITE=FORCE_LITE||H*(c.getTransform?c.getTransform().a:1)<140;
+  const st=S.st,h=H/S.heads;LW=Math.max(.4,H*.0072);LITE=FORCE_LITE||H*(c.getTransform?Math.hypot(c.getTransform().a,c.getTransform().b):1)<140;
   const br=Math.sin(t*1.6+S.ph)*.003,hop=st.hop>0?Math.sin(st.hop*Math.PI)*H*.07:0;
   /* storybook proportions: big head, short body. The body is designed in 'realistic' units (hip .5, shoulder .815)
      and squashed into the space under the head, so arms, knees and hands all still work. */
@@ -300,7 +300,7 @@ function drawBall(p,H){const p2=ell(p[0]+H*.01,p[1],H*.055,H*.033,-.5);wc(p2,'#8
 /* ================= the labradoodle (side view, curly black-and-white coat, red scarf) ================= */
 const DOG={w:'#f7f5f0',b:'#26252b',shade:'rgba(70,90,140,.34)',st:{hop:0,bark:0}};
 function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labradoodle: square build, long legs, deep curly coat
-  const u=D,st=DOG.st;LW=Math.max(.8,D*.014);LITE=FORCE_LITE||D*(c.getTransform?c.getTransform().a:1)<60;const jump=st.hop>0?Math.sin(st.hop*Math.PI)*D*.3:0;
+  const u=D,st=DOG.st;LW=Math.max(.8,D*.014);LITE=FORCE_LITE||D*(c.getTransform?Math.hypot(c.getTransform().a,c.getTransform().b):1)<60;const jump=st.hop>0?Math.sin(st.hop*Math.PI)*D*.3:0;
   c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x,gy,D*.7,D*.07,0,0,6.283);c.fill();
   c.save();c.translate(x,gy-jump);
   const br=Math.sin(t*2.2)*.006,ph=t*(walk?8:0);
@@ -362,7 +362,7 @@ function drawDog(x,gy,D,t,walk){ // D = height at the shoulder. Standard labrado
 /* ================= the bearded dragon (Santa hat) ================= */
 const DRG={st:{happy:0}};
 function drawDragon(x,gy,L,t){ // L = nose-to-tail length
-  const u=L,st=DRG.st;LW=Math.max(.8,L*.009);LITE=FORCE_LITE||L*(c.getTransform?c.getTransform().a:1)<90;const sand='#d9a25e',dk='#93602e',belly='#efd09a',pale='#f3d7a2';
+  const u=L,st=DRG.st;LW=Math.max(.8,L*.009);LITE=FORCE_LITE||L*(c.getTransform?Math.hypot(c.getTransform().a,c.getTransform().b):1)<90;const sand='#d9a25e',dk='#93602e',belly='#efd09a',pale='#f3d7a2';
   c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x-.05*u,gy,u*.42,u*.035,0,0,6.283);c.fill();
   c.save();c.translate(x,gy);
   const bob=(t%5<.7)?-Math.abs(Math.sin(t*12))*.02*u:0,happy=st.happy>0;const puff=happy?Math.min(1,st.happy*3,(2.4-st.happy)*3):0;
