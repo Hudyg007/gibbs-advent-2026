@@ -615,7 +615,7 @@ let introBlend=false,warmed=false;
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
-function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=ab3958a4`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=6573a931`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
   const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
   const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
