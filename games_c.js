@@ -69,6 +69,7 @@ GAMES[3]={title:'Thin Ice Express',type:'Steering',icon:'bell',startLabel:'All a
   const snd={crack:(v=.1)=>noise(rnd(.18,.32),v,'highpass',rnd(1200,2600)),splash:()=>{noise(.55,.22,'lowpass',700);noise(.3,.08,'highpass',2500)},
    whistle:(d=.9)=>{T2(523,0,d,.05,'sine');T2(659,0,d,.04,'sine');T2(784,0,d,.03,'sine');T2(1046,.02,d*.8,.015,'triangle')},
    heart:()=>[660,880,1320].forEach((f,i)=>T2(f,i*.08,.3,.05,'triangle')),boo:()=>{T2(392,0,.5,.05,'sine');T2(330,.25,.7,.05,'sine')}};
+  {const o={...snd},B=()=>window.SFXB;snd.crack=(v=.1)=>{B()&&B().play('3B',Math.min(1,v*8),.9+R()*.2)||o.crack(v)};snd.whistle=(d=.9)=>{B()&&B().play(d>1.2?'3G':'3A')||o.whistle(d)};snd.heart=()=>{B()&&B().play('3E')||o.heart()};snd.boo=()=>{B()&&B().play('3F')||o.boo()};snd.splash3=()=>B()&&B().play('3C')}
   /* ---- the ghost who rides on the tender ---- */
   const ghost={say:'',sayT:0,cool:0};const say=(t,force)=>{if(!force&&ghost.cool>0)return;ghost.say=t;ghost.sayT=2.2;ghost.cool=3.5};
   /* ---- controls: tap a side, swipe, or arrows ---- */
@@ -287,13 +288,13 @@ GAMES[3]={title:'Thin Ice Express',type:'Steering',icon:'bell',startLabel:'All a
     crackClock-=dt;if(crackClock<=0){crackClock=rnd(.8,2.4)*(1-pr*.5);snd.crack(.05+pr*.05)}}
    const tgt=state==='go'?LX(lane):state==='sunk'?px:0;const ov=px;px+=(tgt-px)*Math.min(1,dt*(state==='go'?11:2.5));pvx=(px-ov)/Math.max(dt,1e-3);
    camX+=(px*(port?.85:.12)-camX)*Math.min(1,dt*4);
-   if(state==='go')for(const c of cracks)if(!c.hit&&c.z<=ZT+2.2&&c.z>ZT+1.0&&Math.abs(px-LX(c.l))<.6){c.hit=true;hits++;lives--;clean=0;slow=.6;shake=.7;flash=.35;dip=1;crashT=0;snd.splash();sfx.bad();T2(140,0,.25,.07,'sawtooth');setTimeout(()=>noise(.35,.12,'highpass',3000),120);
+   if(state==='go')for(const c of cracks)if(!c.hit&&c.z<=ZT+2.2&&c.z>ZT+1.0&&Math.abs(px-LX(c.l))<.6){c.hit=true;hits++;lives--;clean=0;slow=.6;shake=.7;flash=.35;dip=1;crashT=0;if(!snd.splash3()){snd.splash();sfx.bad();T2(140,0,.25,.07,'sawtooth');setTimeout(()=>noise(.35,.12,'highpass',3000),120)}
      const [X,Y]=P(px,ZT+1.6),sc=K/ZT;for(let i=0;i<60;i++)drops.push({x:X+rnd(-1,1)*sc*.35,y:Y-rnd(0,sc*.15),vx:rnd(-1,1)*u*38,vy:-rnd(40,95)*u,t:0,r:rnd(.5,1.4)*u});
      for(let i=0;i<16;i++)shards.push({x:X+rnd(-1,1)*sc*.3,y:Y-rnd(0,sc*.1),vx:rnd(-1,1)*u*34,vy:-rnd(35,80)*u,rot:R()*6,vr:rnd(-12,12),sz:rnd(.8,2.2)*u,t:0,pts:[0,1,2,3,4].map(k=>[Math.cos(k*1.26+R()*.5)*rnd(.6,1.1),Math.sin(k*1.26+R()*.5)*rnd(.6,1.1)])});
      for(let i=0;i<8;i++)puffs.push({x:px+rnd(-.3,.3),y:rnd(.3,.9),z:trainZ+rnd(1.6,2.4),r:rnd(.12,.22),t:0,vx:rnd(-.4,.4)});splashTxt={x:X,y:Y-sc*1.05,t:0};
      if(lives<=0){state='sunk';endT=0;say('Oh no! The ice gave way!',true);snd.boo()}else say(lives===1?'Careful! One more splash and we sink!':pick(['Whoa! That was cold!','Brrr! Watch the cracks!','Splash! Steer, steer!']),true);break}
    if(state==='go')for(const o of items)if(!o.got&&o.z<=ZT+2.2&&o.z>ZT+1.0&&Math.abs(px-LX(o.l))<.6){o.got=true;const [X,Y]=P(LX(o.l),o.z);
-     if(o.kind==='heart'){lives=Math.min(3,lives+1);snd.heart();fx.add(X,Y-K/o.z*.5,'+1 life','#ff9fb0');say('A spare life!',true)}else{bells++;score+=50;fx.add(X,Y-K/o.z*.5,'+50','#ffe27a');sfx.good()}}
+     if(o.kind==='heart'){lives=Math.min(3,lives+1);snd.heart();fx.add(X,Y-K/o.z*.5,'+1 life','#ff9fb0');say('A spare life!',true)}else{bells++;score+=50;fx.add(X,Y-K/o.z*.5,'+50','#ffe27a');if(!(window.SFXB&&SFXB.play('3D')))sfx.good()}}
    for(let i=cracks.length-1;i>=0;i--)if(cracks[i].z<.3)cracks.splice(i,1);for(let i=items.length-1;i>=0;i--)if(items[i].z<.3)items.splice(i,1);
    if(state==='go'){if(clean>12){clean=0;score+=100;fx.add(w/2,h*.3,'Smooth driving! +100','#bfe8ff');say(pick(['Nice steering!','You’re a natural!','Full steam ahead!']))}
      if(pr>.5&&pr-dz/D<=.5)say('Halfway there! It’s getting faster!',true);if(pr>.85&&pr-dz/D<=.85)say('I see the tracks! Almost there!',true)}

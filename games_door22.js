@@ -204,7 +204,7 @@ GAMES[22]={title:'Cookie Judge',type:'Baking',icon:'cookie',startLabel:'Start ba
   /* ---------- actions ---------- */
   function press(b){if(!b)return;sfx.tick();
     if(b.kind==='name'){baker=baker===b.i?-1:b.i;say(baker>=0?`${NAMES[baker]} is baking!`:'',1.8)}
-    else if(b.kind==='flav'){ck={flav:b.i,seed:Math.floor(R()*9999),shape:null,bake:0,ice:null,icePrev:null,dec:[],baker};go('cut');noise(.5,.05,'lowpass',500);say(`${FLAV[b.i].name} dough!`,1.6)}
+    else if(b.kind==='flav'){ck={flav:b.i,seed:Math.floor(R()*9999),shape:null,bake:0,ice:null,icePrev:null,dec:[],baker};go('cut');if(!(window.SFXB&&SFXB.play('14A')))noise(.5,.05,'lowpass',500);say(`${FLAV[b.i].name} dough!`,1.6)}
     else if(b.kind==='cut'){cutShape=SHAPES[b.i].id;cutT=0}
     else if(b.id==='takeout')takeOut();
     else if(b.kind==='ice'){iceSel=b.col;if(!b.col){ck.icePrev=null;ck.ice=null;say('Plain and simple!',1.4)}else flood(0,0)}
@@ -218,8 +218,8 @@ GAMES[22]={title:'Cookie Judge',type:'Baking',icon:'cookie',startLabel:'Start ba
     else if(b.id==='feed'){fed=0;T2(700,0,.12,.05)}
     else if(b.id==='next'){n++;ck=null;go('dough');react=null;fed=-1;baker=baker>=0?(baker+1)%NAMES.length:-1}
     else if(b.id==='end')finish()}
-  function flood(x,y){if(!iceSel)return;if(ck.ice&&ck.ice.k>=1)ck.icePrev=ck.ice.col;else if(ck.ice)ck.icePrev=ck.icePrev;ck.ice={col:iceSel,k:0,x,y};noise(.6,.04,'lowpass',900);T2(330,0,.5,.03,'sine');T2(392,.1,.5,.03,'sine')}
-  function takeOut(){if(bakeT>=0)return;bakeT=0;ck.bake=clamp(bakeV,0,1)*1.2;const v=bakeV;sfx.note(1568,.4);
+  function flood(x,y){if(!iceSel)return;if(ck.ice&&ck.ice.k>=1)ck.icePrev=ck.ice.col;else if(ck.ice)ck.icePrev=ck.icePrev;ck.ice={col:iceSel,k:0,x,y};if(!(window.SFXB&&SFXB.play('14C'))){noise(.6,.04,'lowpass',900);T2(330,0,.5,.03,'sine');T2(392,.1,.5,.03,'sine')}}
+  function takeOut(){if(bakeT>=0)return;bakeT=0;ck.bake=clamp(bakeV,0,1)*1.2;const v=bakeV;if(!(window.SFXB&&SFXB.play('14F')))sfx.note(1568,.4);
     say(v<.42?'A little pale… but soft!':v<=.64?'Perfectly golden!':v<=.85?'Extra crunchy!':'Ooh, a bit toasty!',2.2);if(v>=.42&&v<=.64)sfx.win()}
   /* ---------- decorating on the cookie ---------- */
   const onCookie=(nx,ny,pad=1.12)=>Math.hypot(nx,ny)<pad*1.15;
@@ -230,8 +230,8 @@ GAMES[22]={title:'Cookie Judge',type:'Baking',icon:'cookie',startLabel:'Start ba
     const rot=type==='smile'||type==='hat'||type==='bowtie'||type==='carrot'?rnd(-.12,.12):type==='cane'||type==='holly'||type==='mallow'?rnd(-.6,.6):0;
     ck.dec.push({k:'item',type,x:nx,y:ny,s,rot,col,ph:R()*6});sfx.pop()}
   function startStroke(nx,ny){if(tab==='pipe'){if(tip==='dots'){const e={k:'dots',col:pipeCol,w:.04,pts:[[nx,ny]]};ck.dec.push(e);T2(660,0,.08,.04);return e}const e={k:'pipe',col:pipeCol,w:TIPS.find(t=>t.id===tip).w,pts:[[nx,ny]]};ck.dec.push(e);return e}
-    if(tab==='spr'){const e={k:'spr',type:sel.spr,items:[]};sprBurst(e,nx,ny);ck.dec.push(e);noise(.12,.05,'highpass',3000);return e}
-    if(tab==='glit'){const e={k:'glit',type:sel.glit,items:[]};glitBurst(e,nx,ny);ck.dec.push(e);T2(1760,0,.15,.03);T2(2349,.05,.15,.025);return e}
+    if(tab==='spr'){const e={k:'spr',type:sel.spr,items:[]};sprBurst(e,nx,ny);ck.dec.push(e);if(!(window.SFXB&&SFXB.play('14D')))noise(.12,.05,'highpass',3000);return e}
+    if(tab==='glit'){const e={k:'glit',type:sel.glit,items:[]};glitBurst(e,nx,ny);ck.dec.push(e);if(!(window.SFXB&&SFXB.play('14E'))){T2(1760,0,.15,.03);T2(2349,.05,.15,.025);}return e}
     placeItem(tab==='candy'?sel.candy:sel.face,nx,ny);return{k:'tap',type:tab==='candy'?sel.candy:sel.face}}
   function extendStroke(e,nx,ny){if(!e)return;const l=e.last||(e.pts?e.pts[e.pts.length-1]:null);
     if(e.k==='pipe'){const p=e.pts[e.pts.length-1];if(Math.hypot(nx-p[0],ny-p[1])>.012){e.pts.push([nx,ny]);if(R()<.15)T2(500+R()*200,0,.05,.012)}}
@@ -404,13 +404,13 @@ GAMES[22]={title:'Cookie Judge',type:'Baking',icon:'cookie',startLabel:'Start ba
     if(fed<0){e.eyes='wide';e.mouth=Math.sin(T*3)>.5?'open':'smile';e.bob=Math.sin(T*2)*.02;e.look=Math.sin(T*1.3)}
     else{fed+=dt;const f=fed;
       if(f<.8){const k=ease(f/.8);ky=lerp(g.py,g.dy+s*.45,k);kr=lerp(g.pr,s*.3,k);kx=g.px;e.mouth='open';e.eyes='wide';e.bob=-.04*k}
-      else if(f<2.2){show=false;if(f-dt<.8){T2(180,0,.1,.06,'square');crumbs(g.dx,g.dy+s*.55,14)}e.mouth='munch';e.chew=Math.abs(Math.sin(f*9));e.eyes=f<1.5?'closed':'open';e.look=f<1.5?0:Math.sin(f*5);if(Math.floor(f*4.5)!==Math.floor((f-dt)*4.5))T2(200+R()*60,0,.06,.04,'square')}
+      else if(f<2.2){show=false;if(f-dt<.8){if(!(window.SFXB&&SFXB.play('14G')))T2(180,0,.1,.06,'square');crumbs(g.dx,g.dy+s*.55,14)}e.mouth='munch';e.chew=Math.abs(Math.sin(f*9));e.eyes=f<1.5?'closed':'open';e.look=f<1.5?0:Math.sin(f*5);if(Math.floor(f*4.5)!==Math.floor((f-dt)*4.5))T2(200+R()*60,0,.06,.04,'square')}
       else{show=false;if(!react){react=nextReact();line=makeLine(react);done.push({ck,r:react});
-          if(react==='love'){sfx.win()}else if(react==='meh'){T2(330,0,.3,.05,'triangle');T2(294,.28,.4,.05,'triangle')}}
+          if(react==='love'){if(!(window.SFXB&&SFXB.play('14H')))sfx.win()}else if(react==='meh'){if(!(window.SFXB&&SFXB.play('14I'))){T2(330,0,.3,.05,'triangle');T2(294,.28,.4,.05,'triangle')}}}
         const r=f-2.2;
         if(react==='love'){e.eyes='heart';e.mouth='grin';e.blush=1;e.bob=-Math.abs(Math.sin(r*7))*.1;e.ear=Math.sin(r*14)*.25;if(Math.floor(r*5)!==Math.floor((r-dt)*5))parts.push({x:g.dx+rnd(-s*.9,s*.9),y:g.dy-s*.3,vx:rnd(-20,20),vy:-rnd(40,90),life:2,kind:'heart',r:rnd(.8,1.3)})}
         else if(react==='meh'){e.eyes='half';e.mouth=r<1.6?'munch':'flat';e.chew=Math.abs(Math.sin(r*3));e.earL=.6;e.brow=-1;e.tilt=Math.sin(r*1.2)*.05}
-        else{if(r<.45){e.puff=r/.45;e.eyes='squeeze';e.mouth='pucker'}else{if(r-dt<.45){sfx.bad();T2(150,0,.25,.06,'sawtooth');noise(.3,.08,'bandpass',900);for(let i=0;i<12;i++){const sd=i%2?1:-1;parts.push({x:g.dx+sd*s*.1,y:g.dy+s*.55,vx:sd*rnd(120,320),vy:-rnd(60,220),life:1.8,kind:'chunk',col:doughCol(FLAV[ck.flav],ck.bake),r:rnd(.7,1.4),rot:R()*6,vr:rnd(-8,8)})}}e.eyes='squeeze';e.mouth='bleh';e.tilt=r<1.6?Math.sin(r*22)*.1*(1.6-r):0;e.brow=1}}}}
+        else{if(r<.45){e.puff=r/.45;e.eyes='squeeze';e.mouth='pucker'}else{if(r-dt<.45){if(!(window.SFXB&&SFXB.play('14J'))){sfx.bad();T2(150,0,.25,.06,'sawtooth');noise(.3,.08,'bandpass',900);}for(let i=0;i<12;i++){const sd=i%2?1:-1;parts.push({x:g.dx+sd*s*.1,y:g.dy+s*.55,vx:sd*rnd(120,320),vy:-rnd(60,220),life:1.8,kind:'chunk',col:doughCol(FLAV[ck.flav],ck.bake),r:rnd(.7,1.4),rot:R()*6,vr:rnd(-8,8)})}}e.eyes='squeeze';e.mouth='bleh';e.tilt=r<1.6?Math.sin(r*22)*.1*(1.6-r):0;e.brow=1}}}}
     reindeer(ctx,g.dx,g.dy,s,e,T);
     // plate + cookie on the table
     ctx.save();ctx.fillStyle='rgba(60,30,10,.2)';ctx.beginPath();ctx.ellipse(g.px+6,g.py+g.pr*.55,g.pr*1.35,g.pr*.42,0,0,TAU);ctx.fill();const pg=ctx.createRadialGradient(g.px,g.py+g.pr*.4,0,g.px,g.py+g.pr*.4,g.pr*1.4);pg.addColorStop(0,'#ffffff');pg.addColorStop(1,'#d9dee6');ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(g.px,g.py+g.pr*.42,g.pr*1.35,g.pr*.42,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a96a8';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='#d8283a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(g.px,g.py+g.pr*.42,g.pr*1.18,g.pr*.34,0,0,TAU);ctx.stroke();ctx.restore();
@@ -427,7 +427,7 @@ GAMES[22]={title:'Cookie Judge',type:'Baking',icon:'cookie',startLabel:'Start ba
   window.__d22={get:()=>({step,st,n,ck,tab,btns:btns.map(b=>({id:b.id,x:b.x,y:b.y,w:b.w,h:b.h})),cg:CG(),S:(()=>{const r=C.c.getBoundingClientRect(),k=r.width/C.w;return[r.left,r.top,k,L.ox,L.oy,L.u]})(),react,fed,done:done.length})};
   api.loop(dt=>{T+=dt;st+=dt;const w=C.w,h=C.h;ctx.clearRect(0,0,w,h);btns=buttons();
     // timers
-    if(step==='cut'&&cutT>=0){cutT+=dt;if(cutT-dt<.36&&cutT>=.36){T2(180,0,.12,.08,'square');noise(.15,.07,'lowpass',400);ck.shape=cutShape}if(cutT>1.2){cutT=-1;go('bake');bakeV=0;bakeT=-1}}
+    if(step==='cut'&&cutT>=0){cutT+=dt;if(cutT-dt<.36&&cutT>=.36){if(!(window.SFXB&&SFXB.play('14B'))){T2(180,0,.12,.08,'square');noise(.15,.07,'lowpass',400);}ck.shape=cutShape}if(cutT>1.2){cutT=-1;go('bake');bakeV=0;bakeT=-1}}
     if(step==='bake'){if(bakeT<0&&st>.9){bakeV+=dt/5.2;if(Math.floor(bakeV*10)!==Math.floor((bakeV-dt/5.2)*10))sfx.tick();if(bakeV>=1){bakeV=1;takeOut()}}if(bakeT>=0){bakeT+=dt;if(bakeT>1.3){go('ice');say('Pick an icing colour!',2)}}}
     if(ck&&ck.ice&&ck.ice.k<1){ck.ice.k=Math.min(1,ck.ice.k+dt/.75)}
     if(step==='judge'){judgeRoom()}else{kitchen()}

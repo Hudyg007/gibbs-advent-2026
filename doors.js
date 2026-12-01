@@ -303,3 +303,5 @@ window.GKIT={rnd,pick,shuffle,el,sfx,pic,cover,star5};
 
 /* Loader for chapters.js (movie chapters: new door order, chapter title cards, chapter labels). Runs after the page's other game files. */
 (function(){const go=()=>{if(window.__chaptersLoad)return;window.__chaptersLoad=1;const s=document.createElement('script');s.src='chapters.js';s.charset='utf-8';document.head.append(s)};if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()})();
+/* Loader for sound.js (music, title-card stings, sound button) and sfxbank.js (sound effect files in sfx/). */
+(function(){const go=()=>{if(window.__soundLoad)return;window.__soundLoad=1;['sound.js','sfxbank.js'].forEach(f=>{const s=document.createElement('script');s.src=f;s.charset='utf-8';document.head.append(s)})};if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()})();
