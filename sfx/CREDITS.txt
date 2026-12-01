@@ -31,3 +31,7 @@ T2: "steam train horn 02" by eliasheuninck (freesound, Attribution) https://free
 V12: "JM_IMPACT_01c - Snow on cement.wav" by Julien_Matthey (freesound, Creative Commons 0) https://freesound.org/people/Julien_Matthey/sounds/167080/
 V7: "Owl Hoot" by Breviceps (freesound, Creative Commons 0) https://freesound.org/people/Breviceps/sounds/465697/
 V8: "Happy puppy barks" by mixkit (mixkit, Mixkit free licence) https://mixkit.co/free-sound-effects/dog/
+M2: "Ice Hockey Sound Library_LR Strides with stop" by AudioAlchemyDesigns (freesound, Attribution) https://freesound.org/s/826196/
+M3: "up swish x2 HZA 07-03-2019.wav" by hz37 (freesound, Creative Commons 0) https://freesound.org/s/463766/
+M4: "Tada Fanfare F" by plasterbrain (freesound, Creative Commons 0) https://freesound.org/s/397354/
+M5: "achievement-sparkle" by SkySpeira (freesound, Creative Commons 0) https://freesound.org/s/715067/
