@@ -152,6 +152,8 @@ const SPOTS=[[16.9,85.6,7],[27.5,87.5,2],[13.8,55,10],[26.6,54.2,4],[34.6,53.3,1
  [42.9,61.8,18,2],[20,68,12,2],[64.15,64.5,15,2],[76.25,71.7,23,2],[85,36.7,22,2],
  [74.7,47.3,19,0]];
 /* which doors can open: the family's own local date. Hidden preview mode (type "preview", hold the time buttons for 3 s, or add #preview) lets Hudson look at any day */
+/* ?reset=1 (or #reset): forget this device's progress and preview state, then carry on as a fresh visit */
+if(/[?&#]reset\b/.test(location.search+location.hash)){try{['sbOpened','sbSimOpened','d1who'].forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 // #day=N: open the calendar exactly as the family will on December N (no preview controls, fresh progress) - for a dress rehearsal
 const SIMDAY=(()=>{const m=location.hash.match(/day=(\d+)/);return m?Math.max(1,Math.min(25,+m[1])):0})();
