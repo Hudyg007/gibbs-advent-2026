@@ -244,7 +244,7 @@ const G8={title:'Ticket Punch',type:'Guessing',icon:'star',startLabel:'Tickets, 
     const gg=pt.glowG,pd=pt.pad;gg.save();gg.translate(pd,pd);glow(gg,x,y,r*3.2,'#ffd98a',.5);gg.restore()}
   /* -------- lit spots -------- */
   function spawnLit(){const free=[];pt.punched.forEach((v,i)=>{if(!v&&!lits.some(l=>l.set.includes(i)))free.push(i)});if(!free.length)return;
-    const c=free[(R()*free.length)|0],[cx,cy]=pt.holes[c];const near=free.map(i=>[i,Math.hypot(pt.holes[i][0]-cx,pt.holes[i][1]-cy)]).filter(a=>a[1]<pt.sp*2.6).sort((a,b)=>a[1]-b[1]).slice(0,16).map(a=>a[0]);
+    const c=free[(R()*free.length)|0],[cx,cy]=pt.holes[c];const near=free.map(i=>[i,Math.hypot(pt.holes[i][0]-cx,pt.holes[i][1]-cy)]).filter(a=>a[1]<pt.sp*3.3).sort((a,b)=>a[1]-b[1]).slice(0,24).map(a=>a[0]);
     let mx=0,my=0;near.forEach(i=>{mx+=pt.holes[i][0];my+=pt.holes[i][1]});lits.push({set:near,x:mx/near.length,y:my/near.length,age:0,life:3.4,born:T})}
   function remaining(){return pt.punched.filter(v=>!v).length}
   /* -------- input -------- */
