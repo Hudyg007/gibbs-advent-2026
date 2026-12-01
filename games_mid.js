@@ -496,7 +496,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
    const moving=go&&held;
    // danger cycle
    ctl.t-=dt;
-   if(ctl.mode==='sleep'){if(T>1.6&&T-lastSnore>(window.SFXB?3.9:1.3)){lastSnore=T;if(!(window.SFXB&&SFXB.play('17A',.7)))sfx.note(98,.5)}if(ctl.t<=0&&!done)stir(Math.max(.8,1.15-ex*.05))}
+   if(ctl.mode==='sleep'){if(T>1.6&&T-lastSnore>(window.SFXB?9:4)){lastSnore=T;if(!(window.SFXB&&SFXB.play('17A',.4)))sfx.note(98,.3)}if(ctl.t<=0&&!done)stir(Math.max(.8,1.15-ex*.05))}
    else if(ctl.mode==='stir'){if(moving&&!hidden())ctl.sus+=dt;if(ctl.t<=0&&ctl.sus<.45){ctl.who.mode='sleep';ctl={mode:'sleep',t:rnd(1.6,3.2),who:null}}else if(ctl.sus>=.45||ctl.t<=0){ctl.mode='look';ctl.t=rnd(1.2,1.8);ctl.who.mode='look';ctl.grace=.25;if(!(window.SFXB&&SFXB.play('17C')))sfx.note(523,.15)}}
    else if(ctl.mode==='look'){ctl.who.lx=clamp((ex-ctl.who.x)*4,-2,2);if(moving&&!hidden())ctl.grace-=dt;if(moving&&!hidden()&&ctl.grace<=0&&!back){caught++;back={t:0,from:ex};bubble={x:ctl.who.x,s:pick(['Hmm? Who’s there?','Must be dreaming…','Was that a mouse?']),t:0};if(!(window.SFXB&&SFXB.play('17D')))sfx.bad();ctl.t=Math.min(ctl.t,.6)}
     if(ctl.t<=0){ctl.who.mode='sleep';ctl={mode:'sleep',t:rnd(1.6,3.2),who:null}}}
