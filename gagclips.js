@@ -4,7 +4,7 @@
    GAGCLIPS.tap(u,y,k) (painting px of panel k) -> true when it started or is playing a gag.
    GAGCLIPS.frame(ctx,sx,sy,sc) each video frame (sx,sy,sc = the video strip's screen offset and scale). */
 (function(){
-const META=/*META*/{"owl":{"rect":[459,43,306,322],"panel":0,"frames":150},"fox":{"rect":[1149,817,536,312],"panel":0,"frames":168},"deer":{"rect":[535,533,276,306],"panel":0,"frames":168},"rabbit":{"rect":[1570,817,260,208],"panel":0,"frames":150},"sled":{"rect":[1026,763,490,184],"panel":0,"frames":150},"skates":{"rect":[1026,763,490,184],"panel":0,"frames":150},"fire":{"rect":[1609,411,260,246],"panel":0,"frames":84},"reindeer":{"rect":[1260,12,398,552],"panel":2,"frames":160}}/*END*/;
+const META=/*META*/{"owl":{"rect":[459,43,306,322],"panel":0,"frames":150},"fox":{"rect":[1149,817,536,262],"panel":0,"frames":168},"deer":{"rect":[535,533,276,306],"panel":0,"frames":168},"rabbit":{"rect":[1570,817,260,208],"panel":0,"frames":150},"sled":{"rect":[1026,763,490,184],"panel":0,"frames":150},"skates":{"rect":[1026,763,490,184],"panel":0,"frames":150},"fire":{"rect":[1609,411,260,246],"panel":0,"frames":84},"reindeer":{"rect":[1260,12,398,552],"panel":2,"frames":160}}/*END*/;
 const HIT={ // painting px hit boxes, same as the live patches' tap()
   owl:[0,775,905,225,410],skates:[0,1762,1890,1178,1285],sled:[0,1515,1795,1112,1280],deer:[0,790,1060,820,1150],
   rabbit:[0,2150,2380,1225,1375],fox:[0,1796,2134,1266,1514],fire:[0,2240,2360,740,880],reindeer:[2,2030,2148,610,728]};
