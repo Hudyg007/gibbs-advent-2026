@@ -1,7 +1,7 @@
 /* Family character kit for the advent village.
    FAMILY.use(ctx) once per frame (or whenever the canvas changes), then:
      FAMILY.drawPerson(FAMILY.byId.jasper, x, groundY, heightPx, t, opts)   front view, storybook proportions
-       opts: {walk, pose:'stand'|'skate'|'spin'|'throw'|'hit'|'sit'|'hang', k:0..1 progress (hang: knee tuck), face:1|-1, skates, noBall, noShadow, expr}
+       opts: {walk, pose:'stand'|'skate'|'spin'|'throw'|'hit'|'cry'|'upset'|'scoop'|'fall'|'lie'|'sit'|'hang', k:0..1 progress (hang: knee tuck), face:1|-1, skates, noBall, noShadow, expr, knock:0..1 head snapped back, bend:0..1 + holdBall for scoop, ballScale, drop for fall, arms:'swing' for skate}
        returns {hand, handL, head, grip (between both hands, for 'hang' handles), top}
      FAMILY.drawDog(x, groundY, shoulderPx, t, walk)      Willow
      FAMILY.drawDragon(x, groundY, lengthPx, t)            Fiero
@@ -97,7 +97,10 @@ function drawPerson(S,x,gy,H,t,opts){
   if(typeof opts!=='object'||!opts)opts={walk:!!opts};
   const walk=opts.walk,pose=opts.pose||'stand',K=opts.k||0,face=opts.face||1;H_cur=H;
   let lean=opts.lean||0,spinX=1;
-  if(pose==='throw')lean+=K<.45?-.07*Math.min(1,K/.2):K<.7?lerp(-.07,.12,(K-.45)/.25):lerp(.12,0,Math.min(1,(K-.7)/.3));
+  if(pose==='throw')lean+=K<.15?-.03*K/.15:K<.38?lerp(-.03,-.11,(K-.15)/.23):K<.5?lerp(-.11,.13,(K-.38)/.12):K<.75?lerp(.13,.17,(K-.5)/.25):lerp(.17,0,(K-.75)/.25); // wind up, rock back, whip forward, follow through
+  if(pose==='cry')lean+=Math.sin(t*7)*.012;
+  if(pose==='scoop')lean+=.28*clamp(opts.bend||0,0,1);
+  if(pose==='upset')lean+=Math.sin(K*40)*.02*Math.max(0,1-K*3)+(K>.2&&K<.36?Math.sin((K-.2)/.16*Math.PI)*.04:0);
   if(pose==='hit')lean+=Math.sin(K*18)*.16*(1-K)-.08*(1-K);
   if(pose==='skate')lean+=.07+Math.sin(t*2.4+S.ph)*.02;
   if(pose==='spin'){const a=opts.spin||0;spinX=Math.cos(a);if(Math.abs(spinX)<.25)spinX=.25*Math.sign(spinX||1)}
@@ -112,7 +115,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
      and squashed into the space under the head, so arms, knees and hands all still work. */
   const NS=1-.97/S.heads-.02,NH=NS*.56;
   const M=y=>y<=.5?y*NH/.5:y<=.815?NH+(y-.5)/.315*(NS-NH):NS+(y-.815);
-  const sitDrop=pose==='sit'?M(.47):0;
+  const bend=pose==='scoop'||pose==='fall'?clamp(pose==='fall'?opts.drop||0:opts.bend||0,0,1):0;const sitDrop=pose==='sit'?M(.47):bend*M(.3); // scoop: crouch down to grab snow
   const P=(fx,fy)=>[x+fx*H,gy-(M(fy)-sitDrop)*H-hop];
   // ground shadow
   if(pose!=='hang'&&!opts.noShadow){c.fillStyle='rgba(40,50,80,.2)';c.beginPath();c.ellipse(x,gy,H*.16*(1-hop/H*3),H*.022,0,0,6.283);c.fill()}
@@ -125,6 +128,12 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   if(pose==='spin'){ftR=P(.035,.3);ftL=P(-.01,.035)}
   if(pose==='sit'){ftL=P(-.13,.4);ftR=P(.13,.4)}
   let hgL=0,hgR=0;if(pose==='hang'){const kk=clamp(K,0,1),kick=1-kk,ph=t*4.2+S.ph,sw3=Math.sin(t*2.2+S.ph)*.012*kick;hgL=Math.max(0,Math.sin(ph))*.06*kick;hgR=Math.max(0,-Math.sin(ph))*.06*kick;ftL=P(-.035+sw3,lerp(.035+hgL,.25,kk));ftR=P(.035+sw3,lerp(.035+hgR,.25,kk))} // hang: dangling legs kick in turn; k=1 is a frog tuck (knees out, feet together)
+  if(pose==='throw'){const st2=K<.15?0:K<.38?(K-.15)/.23:1,up=K>.15&&K<.38?Math.sin((K-.15)/.23*Math.PI)*.07:0;ftR=P(lerp(.055,.15,st2),.035+up); // lead foot steps toward the target
+    const drag=K<.5?0:K<.75?(K-.5)/.25:1-(K-.75)/.25;ftL=P(lerp(-.055,.0,drag),.035+(K>.5&&K<.75?Math.sin((K-.5)/.25*Math.PI)*.05:0))} // back foot swings through
+  if(pose==='scoop'){const fy=.035+sitDrop*.5/NH;ftL=P(-.085,fy);ftR=P(.085,fy)}
+  if(pose==='fall'){const fy=.035+sitDrop*.5/NH;ftL=P(-.1,fy);ftR=P(.11,fy+bend*.06)} // knees buckle, one foot kicks up
+  if(pose==='lie'){const br2=Math.sin(t*1.8)*.004;ftL=P(-.075,.035);ftR=P(.085,.06+br2)} // flat on his back, legs loose
+  if(pose==='upset'){const sp=K>.2&&K<.36?Math.sin((K-.2)/.16*Math.PI):0;ftR=P(.07,.035+sp*.09);ftL=P(-.07,.035)} // one big stomp
   if(pose==='hit'){const w=Math.sin(K*14)*(1-K);ftL=P(-.07-w*.03,.035+Math.max(0,w)*.06);ftR=P(.07-w*.03,.035+Math.max(0,-w)*.06)}
   const TH=(M(.5)-M(.035))/2*1.004,SH=TH;
   const knL=ik(...hipL,...ftL,TH*H,SH*H,1),knR=ik(...hipR,...ftR,TH*H,SH*H,-1);
@@ -137,11 +146,25 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   // hands
   let wL=P(-S.sw-.016-sway*.4,.47+(S.football?0:sway)),wR=P(S.sw+.016-sway*.4,.47-sway),sgL=1,sgR=-1;
   if(S.football&&pose==='stand'&&!opts.noBall){wL=P(-.035,.6);sgL=1}
-  if(pose==='skate'){const sw2=Math.sin(t*2.4+S.ph)*.04;wL=P(-S.sw-.15,.64-sw2);wR=P(S.sw+.15,.64+sw2);sgL=-1;sgR=1}
+  if(pose==='skate'&&opts.arms!=='swing'){const sw2=Math.sin(t*2.4+S.ph)*.04;wL=P(-S.sw-.15,.64-sw2);wR=P(S.sw+.15,.64+sw2);sgL=-1;sgR=1}
+  if(pose==='skate'&&opts.arms==='swing'){const ph=Math.sin(t*2.4+S.ph);wL=P(-S.sw-.035+ph*.025,.5+ph*.07);wR=P(S.sw+.035+ph*.025,.5-ph*.07);sgL=1;sgR=-1} // confident skater: relaxed arms swing with each push
   if(pose==='spin'){wL=P(-S.sw-.13,.96);wR=P(S.sw+.13,.96);sgL=-1;sgR=1}
-  if(pose==='throw'){const a=K<.45?Math.min(1,K/.25):K<.62?1-(K-.45)/.17:0;const b=K<.45?0:K<.62?(K-.45)/.17:Math.max(0,1-(K-.62)/.3);
-    wR=[lerp(lerp(wR[0],P(S.sw+.02,1.04)[0],a),P(S.sw+.22,.74)[0],b),lerp(lerp(wR[1],P(0,1.04)[1],a),P(0,.74)[1],b)];sgR=1;
-    wL=[lerp(wL[0],P(-S.sw-.12,.7)[0],Math.max(a,b)),lerp(wL[1],P(0,.7)[1],Math.max(a,b))];sgL=-1}
+  if(pose==='throw'){ // side-on overhand throw with the far (left) arm; the near arm points at the target
+    const q=(a,b,c2,k)=>[lerp(lerp(a[0],b[0],k),lerp(b[0],c2[0],k),k),lerp(lerp(a[1],b[1],k),lerp(b[1],c2[1],k),k)];
+    const rest=wL,chest=P(-S.sw-.1,.56),cock=P(-S.sw-.17,.98),over=P(-S.sw+.02,1.13),rel=P(S.sw+.22,.98),fin=P(S.sw+.1,.42);
+    if(K<.15)wL=[lerp(rest[0],chest[0],K/.15),lerp(rest[1],chest[1],K/.15)];
+    else if(K<.38){const k=(K-.15)/.23,e=k*k*(3-2*k);wL=q(chest,P(-S.sw-.24,.72),cock,e)}
+    else if(K<.5){const k=(K-.38)/.12;wL=q(cock,over,rel,k)}
+    else if(K<.75){const k=(K-.5)/.25;wL=q(rel,P(S.sw+.27,.7),fin,k)}
+    else{const k=(K-.75)/.25,e=k*k*(3-2*k);wL=[lerp(fin[0],rest[0],e),lerp(fin[1],rest[1],e)]}
+    sgL=K<.5?-1:1;
+    const aim=K<.15?K/.15:K<.42?1:K<.6?1-(K-.42)/.18:0,tuck=K>.42&&K<.85?Math.min(1,(K-.42)/.1,(.85-K)/.15):0;
+    wR=[lerp(lerp(wR[0],P(S.sw+.24,.88)[0],aim),P(.04,.66)[0],tuck),lerp(lerp(wR[1],P(0,.88)[1],aim),P(0,.66)[1],tuck)];sgR=1}
+  if(pose==='scoop'){const fy=.035+sitDrop*.5/NH,gy2=lerp(.47,fy+.0,bend),pk=Math.sin(t*16)*.01*(bend>.8?1:0);wL=P(-.035+pk,gy2);wR=P(.045-pk,gy2+.01);sgL=1;sgR=-1} // both hands down packing snow
+  if(pose==='fall'){const fl=Math.sin(t*20)*.03;wL=P(-S.sw-.15,.98+fl);wR=P(S.sw+.13,.9-fl);sgL=-1;sgR=1} // arms fly up as he goes over
+  if(pose==='lie'){wL=P(-S.sw-.17,.66);wR=P(S.sw+.16,.6);sgL=-1;sgR=1} // arms flopped out
+  if(pose==='cry'){const r=Math.abs(Math.sin(t*7))*.012;wL=P(-S.sw-.05,.44+r);wR=P(S.sw+.05,.44+r);sgL=1;sgR=-1} // stiff arms, fists clenched, wailing
+  if(pose==='upset'){wL=P(-S.hw-.02,.53);wR=P(S.hw+.02,.53);sgL=1;sgR=-1;const d=Math.hypot(wL[0]-shL[0],wL[1]-shL[1]);UA=FA=Math.max(UA*.85,d*.62)} // fists on hips, elbows out
   if(pose==='hang'){const yT=.815+(1.06-NS);wL=P(-.024,yT);wR=P(.024,yT);sgL=-1;sgR=1;const dd=Math.hypot(wR[0]-shR[0],wR[1]-shR[1]);UA=dd*.62;FA=dd*.62}
   if(pose==='sit'){wL=P(-S.sw-.09,.47);wR=P(S.sw+.09,.47);sgL=-1;sgR=1}
   if(pose==='hit'){const fl=Math.sin(K*22)*.06*(1-K);wL=P(-S.sw-.1,.9+fl);wR=P(S.sw+.1,.9-fl);sgL=-1;sgR=1}
@@ -151,8 +174,8 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   const elL=ik(...shL,...wL,UA,FA,sgL),elR=ik(...shR,...wR,UA,FA,sgR);
   const hd=S.hair,coat=S.coat;
   // head frame
-  const tilt=Math.sin(t*.9+S.ph)*.03+(st.wave>0?.06:0)+st.look;
-  const neckTop=P(0,shY+.022),hc=[neckTop[0]+Math.sin(tilt)*h*.45,neckTop[1]-h*.44];
+  const kn=(opts.knock||0)+(pose==='lie'?-.35:0),sob=pose==='cry'?Math.abs(Math.sin(t*7))*.02:0;const tilt=Math.sin(t*.9+S.ph)*.03+(st.wave>0?.06:0)+st.look-kn*.5-(pose==='cry'?.1:0); // knock: head snapped back by a hit
+  const neckTop=P(-kn*.03,shY+.022-sob),hc=[neckTop[0]+Math.sin(tilt)*h*.45,neckTop[1]-h*.44];
   const HT=(lx,ly)=>{const[a,b]=rot(lx*h,ly*h,tilt);return[hc[0]+a,hc[1]+b]};
   const hk=S.hk||[1,1];const HH=(lx,ly)=>HT(lx*hk[0],-.25+(ly+.25)*hk[1]); // per-person hair volume
   /* --- back hair --- */
@@ -200,7 +223,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
   // ears
   for(const s of[-1,1]){const e=HT(s*.39-tx*.5,.04);const ep=ell(e[0],e[1],h*.055,h*.085,tilt+s*.15);wc(ep,shade(S.skin,-.04),{lw:.9});c.strokeStyle=shade(S.skin,-.35);c.lineWidth=LW*.6;c.beginPath();c.arc(e[0],e[1],h*.04,s>0?-1.2:1.9,s>0?1.2:4.3);c.stroke()}
   wc(headP,S.skin,{g:[...HT(.3+tx,-.4),...HT(-.4,.45)],dark:'rgba(150,70,50,.28)'});
-  S._expr=opts.expr||(pose==='hit'?'shut':pose==='throw'&&K>.4&&K<.9?'happy':null);drawFace(S,HT,h,t,tx);if(pose==='hit'||opts.expr==='o'){const mo=HT(tx*1.1,.27);c.fillStyle='#7a2c2a';c.strokeStyle=INK;c.lineWidth=LW*.9;c.beginPath();c.ellipse(mo[0],mo[1],h*.05,h*.065,0,0,6.283);c.fill();c.stroke()}
+  S._expr=opts.expr||(pose==='hit'||pose==='cry'?'cry':pose==='upset'?'mad':pose==='throw'&&K>.5&&K<.95?'happy':null);drawFace(S,HT,h,t,tx);if(opts.expr==='o'){const mo=HT(tx*1.1,.27);c.fillStyle='#7a2c2a';c.strokeStyle=INK;c.lineWidth=LW*.9;c.beginPath();c.ellipse(mo[0],mo[1],h*.05,h*.065,0,0,6.283);c.fill();c.stroke()}
   /* --- front hair --- */
   if(hd.style==='curly'){const hp=new Path2D();const cs=[[-.36,-.3,.15],[-.2,-.4,.16],[0,-.43,.17],[.2,-.4,.16],[.36,-.3,.15],[-.42,-.1,.11],[.42,-.1,.11],[-.08,-.3,.12],[.12,-.31,.12]];
     const p2=new Path2D();for(const[a,b,r]of cs){const q=HT(a,b);p2.addPath(curly(q[0],q[1],r*h,r*h*.9,0,8,h*.012))}
@@ -210,7 +233,7 @@ function drawBody(S,x,gy,H,t,walk,pose,K,opts){
     tex:()=>{strokes(HH,H2.strands,shade(hd.col,-.35),LW*.75);strokes(HH,H2.hi,hd.hi,LW*1.4)}})}
   if(HAIR[hd.style]&&HAIR[hd.style].flicks){strokes(HT,HAIR[hd.style].flicks,INK,LW*1.6);strokes(HT,HAIR[hd.style].flicks,hd.col,LW*.7)}
   if(pose==='hang'){hand(elL,wL,false);hand(elR,wR,true)}
-  if(pose==='throw'&&K<.55){const a=Math.atan2(wR[1]-elR[1],wR[0]-elR[0]);const bx=wR[0]+Math.cos(a)*H*.035,by=wR[1]+Math.sin(a)*H*.035;wc(circ(bx,by,H*.03),'#f6f9fd',{g:[bx-H*.03,by-H*.03,bx+H*.03,by+H*.03],dark:'rgba(70,100,170,.35)'})}
+  if((pose==='throw'&&K<.5&&!opts.noBall2)||(pose==='scoop'&&opts.holdBall)){const br=H*.03*(opts.ballScale||1);const a=Math.atan2(wL[1]-elL[1],wL[0]-elL[0]);const bx=wL[0]+Math.cos(a)*(H*.005+br),by=wL[1]+Math.sin(a)*(H*.005+br);wc(circ(bx,by,br),'#f6f9fd',{g:[bx-br,by-br,bx+br,by+br],dark:'rgba(70,100,170,.35)'})}
   const gp=(el,w)=>{const a=Math.atan2(w[1]-el[1],w[0]-el[0]);return[w[0]+Math.cos(a)*H*.04,w[1]+Math.sin(a)*H*.04]};const g1=gp(elL,wL),g2=gp(elR,wR);
   return{top:P(0,1.02)[1],x,hand:wR,handL:wL,head:hc,grip:[(g1[0]+g2[0])/2,(g1[1]+g2[1])/2]}
 }
@@ -239,23 +262,31 @@ function coatDetails(S,P,shY,hemY){
   c.strokeStyle=shade(S.coat,-.3);c.lineWidth=LW*.6;for(const s of[-1,1]){c.beginPath();c.moveTo(...P(s*(S.ww-.01),.64));c.quadraticCurveTo(...P(s*(S.ww-.03),.6),...P(s*(S.ww-.012),.56));c.stroke()}
 }
 function drawFace(S,HT,h,t,tx){
-  const st=S.st,ex=S._expr;const blink=st.blink<.12||ex==='shut';const happy=st.wave>0||st.hop>0||ex==='happy';
+  const st=S.st,ex=S._expr,cry=ex==='cry';const blink=!cry&&(st.blink<.12||ex==='shut');const happy=!cry&&ex!=='dizzy'&&(st.wave>0||st.hop>0||ex==='happy');
   // rosy cheeks
   c.fillStyle='rgba(232,110,110,.42)';for(const s2 of[-1,1]){c.beginPath();c.ellipse(...HT(s2*.24+tx,.14),h*.085,h*.055,0,0,6.283);c.fill()}
   // big storybook eyes: dark ovals with a catch-light
   for(const s2 of[-1,1]){const[ex,ey]=HT(s2*.15+tx,.0);
-    if(blink||happy){c.strokeStyle=INK;c.lineWidth=LW*1.2;c.lineCap='round';c.beginPath();c.arc(ex,ey+h*.025,h*.045,3.5,5.95);c.stroke()}
+    if(S._expr==='dizzy'){c.strokeStyle=INK;c.lineWidth=LW*1.1;c.lineCap='round';c.beginPath();for(let i=0;i<=26;i++){const a=i*.48+t*6*s2,r=h*.006+i*h*.0022;i?c.lineTo(ex+Math.cos(a)*r,ey+Math.sin(a)*r):c.moveTo(ex+Math.cos(a)*r,ey+Math.sin(a)*r)}c.stroke()} // spiral eyes
+    else if(cry){c.strokeStyle=INK;c.lineWidth=LW*1.3;c.lineCap='round';c.beginPath();c.moveTo(ex-s2*h*.055,ey-h*.02);c.quadraticCurveTo(ex,ey+h*.045,ex+s2*h*.06,ey+h*.01);c.stroke()} // squeezed shut, turned down
+    else if(blink||happy){c.strokeStyle=INK;c.lineWidth=LW*1.2;c.lineCap='round';c.beginPath();c.arc(ex,ey+h*.025,h*.045,3.5,5.95);c.stroke()}
     else{c.fillStyle='#24160e';c.beginPath();c.ellipse(ex,ey,h*.052,h*.07,0,0,6.283);c.fill();
       c.fillStyle=S.eye;c.beginPath();c.ellipse(ex,ey+h*.018,h*.03,h*.03,0,0,6.283);c.fill();c.fillStyle='#24160e';c.beginPath();c.arc(ex,ey+h*.01,h*.02,0,6.283);c.fill();
       c.fillStyle='#fff';c.beginPath();c.arc(ex+h*.016,ey-h*.022,h*.016,0,6.283);c.fill();c.beginPath();c.arc(ex-h*.014,ey+h*.022,h*.007,0,6.283);c.fill();
       if(S.lips){c.strokeStyle=INK;c.lineWidth=LW*.9;c.beginPath();c.moveTo(ex+s2*h*.04,ey-h*.045);c.lineTo(ex+s2*h*.068,ey-h*.07);c.stroke()}}
-    const bw=S.age==='dad'?1.3:S.age==='girl'||S.age==='mom'?.8:1;c.strokeStyle=S.brow;c.lineWidth=LW*1.3*bw;c.lineCap='round';c.beginPath();c.moveTo(...HT(s2*.1+tx,-.12));c.quadraticCurveTo(...HT(s2*.155+tx,-.15),...HT(s2*.21+tx,-.125));c.stroke()}
+    const bw=S.age==='dad'?1.3:S.age==='girl'||S.age==='mom'?.8:1;c.strokeStyle=S.brow;c.lineWidth=LW*1.3*bw*(ex==='mad'||cry?1.3:1);c.lineCap='round';c.beginPath();if(cry){c.moveTo(...HT(s2*.07+tx,-.17));c.lineTo(...HT(s2*.21+tx,-.11))}else if(ex==='mad'){c.moveTo(...HT(s2*.08+tx,-.07));c.lineTo(...HT(s2*.22+tx,-.15))}else{c.moveTo(...HT(s2*.1+tx,-.12));c.quadraticCurveTo(...HT(s2*.155+tx,-.15),...HT(s2*.21+tx,-.125))}c.stroke()}
   // little button nose
   const nx=tx*1.3;c.fillStyle=shade(S.skin,-.12);c.beginPath();c.ellipse(...HT(nx,.1),h*.03,h*.022,0,0,6.283);c.fill();
   c.strokeStyle=shade(S.skin,-.45);c.lineWidth=LW*.7;c.beginPath();c.arc(...HT(nx,.1),h*.03,.3,2.8);c.stroke();
   const mx=tx*1.1,mw=.1;
   if(happy){const m=new Path2D();m.moveTo(...HT(mx-mw,.2));m.quadraticCurveTo(...HT(mx,.225),...HT(mx+mw,.2));m.quadraticCurveTo(...HT(mx+mw*.6,.32),...HT(mx,.32));m.quadraticCurveTo(...HT(mx-mw*.6,.32),...HT(mx-mw,.2));m.closePath();
     c.fillStyle='#7a2c2a';c.fill(m);c.save();c.clip(m);c.fillStyle='#e07a80';c.beginPath();c.ellipse(...HT(mx,.33),h*.06,h*.05,0,0,6.283);c.fill();c.restore();c.strokeStyle=INK;c.lineWidth=LW*.9;c.stroke(m)}
+  else if(ex==='dizzy'){c.strokeStyle=INK;c.lineWidth=LW*1.05;c.lineCap='round';c.beginPath();for(let i=0;i<=8;i++){const a=HT(mx-mw+i*mw/4,.25+(i%2?.025:-.01));i?c.lineTo(...a):c.moveTo(...a)}c.stroke()} // wobbly mouth
+  else if(cry){const w=Math.sin(t*14)*.01;const m=new Path2D();m.moveTo(...HT(mx-mw*1.4,.33));m.quadraticCurveTo(...HT(mx,.14+w),...HT(mx+mw*1.4,.33));m.quadraticCurveTo(...HT(mx+mw*.7,.42),...HT(mx,.41));m.quadraticCurveTo(...HT(mx-mw*.7,.42),...HT(mx-mw*1.4,.33));m.closePath();
+    c.fillStyle='#6a2422';c.fill(m);c.save();c.clip(m);c.fillStyle='#d9656c';c.beginPath();c.ellipse(...HT(mx,.4),h*.06,h*.04,0,0,6.283);c.fill();c.restore();c.strokeStyle=INK;c.lineWidth=LW*.9;c.stroke(m); // wailing
+    for(const s2 of[-1,1]){const[ex,ey]=HT(s2*.17+tx,.04);const len=h*(.16+.05*Math.sin(t*6+s2));c.strokeStyle='rgba(120,185,240,.9)';c.lineWidth=Math.max(1,h*.04);c.lineCap='round';c.beginPath();c.moveTo(ex,ey);c.quadraticCurveTo(ex+s2*h*.02,ey+len*.5,ex+s2*h*.01,ey+len);c.stroke(); // tear streams
+      const ph=(t*1.6+(s2>0?.5:0))%1;c.fillStyle='rgba(140,200,250,.95)';c.beginPath();c.ellipse(ex+s2*h*(.06+ph*.22),ey-h*.02+ph*ph*h*.3-ph*h*.12,h*.022,h*.03,0,0,6.283);c.fill()}} // flying tear drops
+  else if(ex==='mad'){c.strokeStyle=INK;c.lineWidth=LW*1.2;c.lineCap='round';c.beginPath();c.moveTo(...HT(mx-mw*.8,.29));c.quadraticCurveTo(...HT(mx,.2),...HT(mx+mw*.8,.29));c.stroke()} // frown
   else{c.strokeStyle=INK;c.lineWidth=LW*1.05;c.lineCap='round';c.beginPath();c.moveTo(...HT(mx-mw*.85,.2));c.quadraticCurveTo(...HT(mx,.29),...HT(mx+mw*.85,.2));c.stroke();
     if(S.lips){c.strokeStyle=S.lips;c.lineWidth=LW*.6;c.beginPath();c.moveTo(...HT(mx-mw*.5,.255));c.quadraticCurveTo(...HT(mx,.27),...HT(mx+mw*.5,.255));c.stroke()}}
   if(S.mustache){const mu=new Path2D();const P2=(a,b)=>HT(mx+a,b);mu.moveTo(...P2(0,.15));mu.quadraticCurveTo(...P2(.07,.12),...P2(.13,.15));mu.quadraticCurveTo(...P2(.17,.2),...P2(.14,.215));mu.quadraticCurveTo(...P2(.07,.195),...P2(0,.205));mu.quadraticCurveTo(...P2(-.07,.195),...P2(-.14,.215));mu.quadraticCurveTo(...P2(-.17,.2),...P2(-.13,.15));mu.quadraticCurveTo(...P2(-.07,.12),...P2(0,.15));mu.closePath();
