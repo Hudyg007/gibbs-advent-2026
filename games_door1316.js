@@ -547,7 +547,7 @@ const mmCss=`
 .mm .modes{display:flex;flex-wrap:wrap;gap:clamp(10px,2.4vmin,24px);justify-content:center;position:relative;z-index:2}
 .mm .mode{border:0;cursor:pointer;border-radius:20px;background:#fbf3dc;padding:clamp(10px,2vmin,18px) clamp(14px,2.6vmin,26px);box-shadow:0 5px 0 #a5762a,0 10px 20px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:6px;color:#3b2414;min-width:min(200px,40vw)}
 .mm .mode b{font:400 clamp(20px,3.6vmin,32px)/1 var(--tag);color:#a8232f}.mm .mode span{font:500 clamp(13px,2vmin,17px)/1.2 var(--ui)}
-.mm .mode .fan{display:flex;height:clamp(44px,8vmin,70px);margin-bottom:4px}.mm .mode .fan canvas{height:100%;aspect-ratio:1;border-radius:6px;box-shadow:0 0 0 2px #fbf3dc,0 0 0 3px #3b2414;margin:0 -6px;background:#ddd}
+.mm .mode .fan{display:flex;height:clamp(44px,8vmin,70px);margin-bottom:4px}.mm canvas{position:static;inset:auto}.mm .mode .fan canvas{width:auto;height:100%;aspect-ratio:1;border-radius:6px;box-shadow:0 0 0 2px #fbf3dc,0 0 0 3px #3b2414;margin:0 -6px;background:#ddd}
 .mm .mode:focus-visible{outline:4px solid #2f6fd0;outline-offset:4px}
 .mm h3{position:relative;z-index:2;margin:0;font:400 clamp(26px,5.4vmin,50px)/1 var(--tag);color:#fff3c4;text-shadow:0 2px 0 #3b2414,0 0 14px rgba(0,0,0,.6);text-align:center}
 `;{const st=document.createElement('style');st.textContent=mmCss;document.head.append(st)}
