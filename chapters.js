@@ -8,7 +8,7 @@
 if(window.CHAPTERS||!window.DOORS)return;
 const REORDER=true;
 /* new door -> door number the game was originally built for */
-const ORIG={1:1,2:5,3:3,4:18,5:14,6:8,7:20,8:19,9:2,10:13,11:9,12:17,13:16,14:22,15:4,16:15,17:10,18:21,19:7,20:23,21:6,22:12,23:11,24:24};
+const ORIG={1:5,2:1,3:3,4:18,5:14,6:8,7:20,8:19,9:2,10:13,11:9,12:17,13:16,14:22,15:4,16:15,17:10,18:21,19:7,20:23,21:6,22:12,23:11,24:24};
 
 /* ---------- door order: a view over GAMES that maps each door to its new game ---------- */
 if(REORDER&&window.GAMES&&!window.GAMES_RAW){const RAW=window.GAMES;window.GAMES_RAW=RAW;
@@ -25,7 +25,7 @@ const CH=[
  {id:'chron',kick:'Chapter Five',short:'Ch. 5',title:'The Christmas Chronicles',tag:'Two kids, one camera, and a Santa who needs a hand.',quote:'',credit:'Inspired by the 2018 film',days:[21,22,23,24],c:'#d23a3a'}];
 /* without the new order, chapters follow the movie of each original door */
 if(!REORDER){const by={pro:[1,4,15],polar:[3,5,8,14,18],home:[2,13,19,20],elf:[9,16,17,22],int:[],grinch:[7,10,21,23],chron:[6,11,12,24]};CH.forEach(c=>c.days=by[c.id]);CH[4].days=[];}
-const NOD={1:'Christmas Eve. The first snow falls while we wait for the train.',2:'Hot chocolate is served in the dining car.',3:'The train slides off the rails onto a frozen lake.',4:'A golden ticket escapes out of the window.',5:'At the North Pole, the letters to Santa pile up.',6:'On the way home, the conductor punches one word into every ticket.',
+const NOD={1:'All aboard! Hot chocolate is served in the dining car.',2:'Outside the train window, the first snow is falling.',3:'The train slides off the rails onto a frozen lake.',4:'A golden ticket escapes out of the window.',5:'At the North Pole, the letters to Santa pile up.',6:'On the way home, the conductor punches one word into every ticket.',
  7:'Home alone, someone has to do the shopping.',8:'Make the burglars think the house is full of guests.',9:'They’re coming tonight. Booby-trap the house!',10:'Escape to the treehouse on the zip line.',
  11:'An elf in the big city learns about traffic. The hard way.',12:'Santa’s coming! Decorate everything overnight.',13:'An all-night masterpiece on a two-knob drawing board.',14:'The four main food groups: candy, candy canes, candy corn and syrup.',
  15:'Out on the frozen lake while the reels are changed.',16:'How much can you remember from the story so far?',
