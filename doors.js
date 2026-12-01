@@ -276,7 +276,7 @@ Now dash away! dash away! dash away all!”</p>
 And away they all flew like the down of a thistle.
 But I heard him exclaim, ere he drove out of sight,
 “Happy Christmas to all, and to all a good-night!”</p>
-<h4>Merry Christmas!</h4><p>Happy Christmas to all, and to all a good night!</p>`},
+<h4>Merry Christmas!</h4>`},
 };
 window.TREATS=TREATS;
 window.GAMES={};
