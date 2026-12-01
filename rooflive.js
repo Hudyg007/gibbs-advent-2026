@@ -115,7 +115,7 @@ function step(dt){T+=dt;
   ROOF.col=ROOFCOL.day;if(KEV.st.wave>0)KEV.st.wave=Math.max(0,KEV.st.wave-dt);
   // timers
   if(S.mode==='dig'){S.cyc=(S.cyc+dt/1.15)%1;S.auto-=dt;if(S.auto<0){S.auto=35+Math.random()*15;startWalk()}if(S.drift<=0)startGag()}
-  if(S.mode==='gag'){S.t+=dt;if(S.t>=6.55&&S.drift<1)S.drift=1;if(S.t>=LEN){S.mode='dig';S.cyc=(S.t-9.5)/1.15%1}}   // the roof heap he bursts out of becomes the next drift
+  if(S.mode==='gag'){const t0=S.t;S.t+=dt;for(const [bt,id] of [[4.5,'V9']])if(t0<bt&&S.t>=bt&&window.VCUE)VCUE(id,'roof');if(S.t>=6.55&&S.drift<1)S.drift=1;if(S.t>=LEN){S.mode='dig';S.cyc=(S.t-9.5)/1.15%1}}   // the roof heap he bursts out of becomes the next drift
   const t=S.t,[MX,GY]=HOME,H0=heightAt(GY),U=H0/1.15;
   // the pile he has been shovelling onto
   // the snow lip on the eave

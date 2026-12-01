@@ -138,7 +138,7 @@ function step(dt){T+=dt;dt0=dt;
   if(FAMILY.DOG.st.bark>0)FAMILY.DOG.st.bark=Math.max(0,FAMILY.DOG.st.bark-dt);
   // timers
   if(S.mode==='idle'){S.idle+=dt;S.auto-=dt;if(S.auto<0){S.auto=22+Math.random()*10;(S.n=(S.n||0)+1)%3===2?startWalk():startGag()}}
-  if(S.mode==='gag'){S.t+=dt;if(S.t>=LEN){S.mode='ret';S.ret=0}}
+  if(S.mode==='gag'){const t0=S.t;S.t+=dt;for(const [bt,id] of [[3.35,'V8'],[3.72,'R5'],[7.5,'S1']])if(t0<bt&&S.t>=bt&&window.VCUE)VCUE(id,'dog');if(S.t>=LEN){S.mode='ret';S.ret=0}}
   if(S.mode==='ret'){S.ret+=dt;if(S.ret>8.5){S.mode='idle'}}
   if(S.mode==='walk'){const w=S.walk,L=pathLen(w.route);if(w.pause>0){w.pause-=dt;if(w.pause<=0)w.back=true}else{w.d+=dt*24*(w.back?-1:1);if(!w.back&&w.d>=L){w.d=L;w.pause=2.2}if(w.back&&w.d<=0){S.mode='idle'}}}
   const t=S.t,P=scene(S.mode==='gag'?t:0),{C,D,Q,fx}=P;

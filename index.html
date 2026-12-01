@@ -543,15 +543,18 @@ function tapPole(x,y){if(window.REINDEER&&REINDEER.tap(x,y))return;const tr=wind
   if(y<.25){shoot={x:x+S1,y,t:0};SX('V5',sparkle);say('Make a wish!')}}
 /* video mode: the people are part of the film, so a tap gets a sound and a line (short clips can be layered on later) */
 let vCool=0;
-const GAGSAY={fox:['The fox pounces into the snow!',()=>boing()],deer:['The deer bounds off through the trees.',()=>pat()],rabbit:['Hop, hop!',()=>pat()],sled:['Wheee! Off goes the sled.',()=>whoosh()],skates:['Clatter! The skates tumble over.',()=>pat()],reindeer:['Up, up and away!',()=>SX('R1',sparkle)]};
+/* each gag's sounds land on the beat in its clip (seconds after the tap, measured from the clips) */
+const at=(s,f)=>setTimeout(f,s*1000);
+const GAGSAY={fox:['The fox pounces into the snow!',()=>{at(1.95,boing);at(2.6,()=>SX('R5',pomf))}],deer:['The deer bounds off through the trees.',()=>pat()],rabbit:['Hop, hop!',()=>pat()],sled:['Wheee! Off goes the sled.',()=>at(1.25,whoosh)],skates:['Clatter! The skates tumble over.',()=>{at(1.0,pat);at(3.0,pat)}],reindeer:['Up, up and away!',()=>at(.9,()=>SX('R1',sparkle))]};
+const vTap={dog:-1e9,roof:-1e9};window.VCUE=(id,src)=>{if(src&&performance.now()-vTap[src]>12000)return; /* only for a gag someone tapped, not the idle ones */const fb={V8:boing,V9:pomf,R5:pomf,S1:pat}[id];SX(id,fb)}; /* doglive / rooflive call this on the beat */
 function videoTap(sx,sy){if(window.GAGCLIPS){const W0=toImage(sx,sy);for(const k of [0,2]){const r=GAGCLIPS.tap((W0[0]-k*S1)*2752,W0[1]*1536,k);if(r){if(r!==true&&GAGSAY[r]){const q=GAGSAY[r];if(T-vCool>.6){vCool=T;q[1]()}say(q[0]);return true}if(r===true)return true;break}}} /* animals + sled/skates: pre-recorded tap clips (gagclips.js); the owl and campfire fall through to their sound + line below */
-if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V12',()=>{pat();setTimeout(splat,700)})}return true}if(window.PONDLIVE&&PONDLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V10',slip)}return true}if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;if(window.ROOFLIVE&&ROOFLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V9',pomf)}return true}if(window.MATTIALIVE&&MATTIALIVE.tap(sx,sy))return true;if(window.DOGLIVE&&DOGLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V8',boing)}return true}const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
+if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy))return true; /* the splat plays when the ball lands (SNOWLIVE.onCue below), not on the tap */if(window.PONDLIVE&&PONDLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V10',slip)}return true}if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;if(window.ROOFLIVE&&ROOFLIVE.tap(sx,sy)){vTap.roof=performance.now();return true}if(window.MATTIALIVE&&MATTIALIVE.tap(sx,sy))return true;if(window.DOGLIVE&&DOGLIVE.tap(sx,sy)){vTap.dog=performance.now();return true}const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
   const R=[
-   [1,1380,960,70,80,()=>{SX('V8',boing);say('Willow spots a squirrel and tugs her owner across the square!')}],
-   [1,1880,1250,70,90,()=>{SX('V9',pomf);say('Whoosh! A heap of snow slides off the roof.')}],
-   [1,POND.x*2752,POND.y*1536,POND.rx*2752+30,POND.ry*1536+40,()=>{SX('V10',slip);say('Whee! Round and round the frozen pond.')}],
+   [1,1380,960,70,80,()=>{if(window.DOGLIVE){DOGLIVE.startGag();vTap.dog=performance.now()}else SX('V8',boing);say('Willow spots a squirrel and tugs her owner across the square!')}],
+   [1,1880,1250,70,90,()=>{if(window.ROOFLIVE){ROOFLIVE.startGag();vTap.roof=performance.now()}else SX('V9',pomf);say('Whoosh! A heap of snow slides off the roof.')}],
+   [1,POND.x*2752,POND.y*1536,POND.rx*2752+30,POND.ry*1536+40,()=>{const sk=window.PONDLIVE&&PONDLIVE.SK.find(s=>s.state==='glide');if(sk)PONDLIVE.slip(sk);SX('V10',slip);say('Whee! Round and round the frozen pond.')}],
    [1,VBOX[0],VBOX[1],VBOX[2],VBOX[3],()=>{SX('V11',carol);say('The carollers sing along.')}],
-   [1,KID.x*2752,KID.y*1536-30,40,50,()=>{SX('V12',()=>{pat();setTimeout(splat,700)});say('Snowball fight!')}],
+   [1,KID.x*2752,KID.y*1536-30,40,50,()=>{if(window.SNOWLIVE)SNOWLIVE.throwIt();else SX('V12',splat);say('Snowball fight!')}],
    [1,760,1280,70,110,()=>{SX('V6',twirl);say('The snowman tips his hat.')}],
    [0,2292,828,120,120,()=>{SX('V13',crackle);say('The campfire crackles and sparks fly.')}],
    [0,.3109*2752,.215*1536,90,110,()=>{SX('V7',twirl);say('Hoo hoo! The owl blinks at you.')}],
@@ -623,6 +626,7 @@ const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getEl
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
 function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=0bf14070`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+if(window.SNOWLIVE)SNOWLIVE.onCue=e=>{if(e==='hit')SX('V12',splat);else if(e==='bonk'){if(!(window.SFXB&&SFXB.play('V12',1.3,.8)))splat()}};
 /* North Pole train sounds synced to the video loop (v/day_2.mp4 in VIDS[2], 8 s loop).
    Call trainSfx() once per videoFrame. Plays only while VIDS[2] is playing (on screen); SFXB handles the sound button.
    A full departure (whistle 1.96 s, clank + steam 3.6 s, more steam 6.6 s) plays the first time the train leaves while

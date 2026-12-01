@@ -20,7 +20,8 @@ const hits=[];let REV=null,sb2=null;const J={down:-1,hx:0,hy:0};
 const R={MAD:.7,SCOOP:1.2,THR:.62,GLOAT:2.2},DOWN={FALL:.95,LIE:10,UP:1.3};
 const THROW=.62,HIT=.9,UPSET=2.8;               // seconds: whole throw (ball leaves the hand halfway), Sterling's head-snap + flail, then he bawls
 let handNow=null;
-function release(){snowball={t:0,from:handNow?[...handNow]:toS(KID.x,KID.y-.06)}}
+const cue=e=>{try{window.SNOWLIVE&&SNOWLIVE.onCue&&SNOWLIVE.onCue(e)}catch(_){}}; // sounds fire on the frame they happen (index.html sets onCue)
+function release(){cue('throw');snowball={t:0,from:handNow?[...handNow]:toS(KID.x,KID.y-.06)}}
 
 function step(dt){T+=dt;
   // Sterling
@@ -69,11 +70,11 @@ function step(dt){T+=dt;
   // snowball
   if(snowball){snowball.t+=dt/.55;const k=clamp(snowball.t,0,1);const [ax,ay]=snowball.from;const tx=W.hx??W.px,ty=W.hy??W.py;const px=lerp(ax,tx,k),py=lerp(ay,ty,k)-Math.sin(k*Math.PI)*sc*18; // leaves the hand high and forward, right into his face
     if(k<1){g.fillStyle='#f6f9fd';g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.arc(px,py,sc*2.2,0,6.283);g.fill();g.stroke()}
-    else if(!snowball.hit){snowball.hit=1;W.react=HIT+UPSET;W.said=0;hits.push(T);while(hits.length&&T-hits[0]>60)hits.shift();if(hits.length>=3){hits.length=0;W.short=1}for(let i=0;i<9;i++)burst.push({x:W.hx??W.px,y:W.hy??W.py,t:0,a:i/9*6.283});msg={t:0,x:W.px,y:W.py-s*.95,text:'Splat!'}}
+    else if(!snowball.hit){snowball.hit=1;cue('hit');W.react=HIT+UPSET;W.said=0;hits.push(T);while(hits.length&&T-hits[0]>60)hits.shift();if(hits.length>=3){hits.length=0;W.short=1}for(let i=0;i<9;i++)burst.push({x:W.hx??W.px,y:W.hy??W.py,t:0,a:i/9*6.283});msg={t:0,x:W.px,y:W.py-s*.95,text:'Splat!'}}
     if(snowball.t>1.6)snowball=null}
   if(sb2){sb2.t+=dt/.5;const k=clamp(sb2.t,0,1);const [ax,ay]=sb2.from;const px=lerp(ax,J.hx,k),py=lerp(ay,J.hy,k)-Math.sin(k*Math.PI)*sc*20;
     if(k<1){g.fillStyle='#f6f9fd';g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.arc(px,py,sc*6.5,0,6.283);g.fill();g.stroke()} // a really big one
-    else if(!sb2.hit){sb2.hit=1;J.down=0;windup=-1;for(let i=0;i<16;i++)burst.push({x:J.hx,y:J.hy,t:0,a:i/16*6.283,big:1});msg={t:0,x:kx,y:ky-JH*1.15,text:'BONK!'}}
+    else if(!sb2.hit){sb2.hit=1;cue('bonk');J.down=0;windup=-1;for(let i=0;i<16;i++)burst.push({x:J.hx,y:J.hy,t:0,a:i/16*6.283,big:1});msg={t:0,x:kx,y:ky-JH*1.15,text:'BONK!'}}
     if(sb2.t>1.4)sb2=null}
   for(let i=burst.length-1;i>=0;i--){const b=burst[i];b.t+=dt*1.4;const bs=b.big?1.7:1,px=b.x+Math.cos(b.a)*sc*14*b.t*bs,py=b.y+Math.sin(b.a)*sc*9*b.t*bs;softDot(px,py,sc*(4+b.t*6)*(b.big?1.8:1),Math.max(0,.9-b.t*1.3));if(b.t>.8)burst.splice(i,1)}
   if(msg){msg.t+=dt;const a=Math.min(1,msg.t*6,(1.4-msg.t)*3);if(a<=0)msg=null;else{const fs=Math.max(13,sc*9);g.font=`600 ${fs}px Fredoka, sans-serif`;g.textAlign='center';g.globalAlpha=a;g.lineWidth=fs*.22;g.strokeStyle='#2a1d14';g.fillStyle='#fff';const y=msg.y-msg.t*sc*8;g.strokeText(msg.text,msg.x,y);g.fillText(msg.text,msg.x,y);g.globalAlpha=1;g.textAlign='left'}}
