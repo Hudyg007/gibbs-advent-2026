@@ -319,7 +319,7 @@ const G23={title:'Wobbly Sleigh',type:'Balance',icon:'gift',startLabel:'Hold on 
    // tumbling present + catch ring
    if(air){const X=SX(d+air.x),Y=SY(air.h);present(ctx,X,Y,air.b.w*S,air.b.h*S,air.b.c[0],air.b.c[1],air.r);
     const pr=S*(.9+.12*Math.sin(T*12));ctx.strokeStyle=`rgba(255,240,170,${.75+.25*Math.sin(T*12)})`;ctx.lineWidth=Math.max(2,u*.7);ctx.beginPath();ctx.arc(X,Y,pr,0,6.283);ctx.stroke();
-    text(ctx,'Tap to catch!',X,Y-pr-u*2.8,u*(3.6+.3*Math.sin(T*12)),'#ffe27a')}
+    const hw=u*3.9*3.6;text(ctx,'Tap to catch!',clamp(X,hw+u,w-hw-u),Y-pr-u*2.8,u*(3.6+.3*Math.sin(T*12)),'#ffe27a')}
    flying.forEach(f=>present(ctx,SX(d+f.x),SY(f.h),f.b.w*S,f.b.h*S,f.b.c[0],f.b.c[1],f.r));
    // parachutes
    chutes.forEach(c=>{const X=SX(d+c.x),Y=SY(c.h);const sw=Math.sin(c.ph*1.6)*.12;ctx.save();ctx.translate(X,Y-c.b.h*S/2);parachute(ctx,S/100,sw);ctx.restore();present(ctx,X,Y,c.b.w*S,c.b.h*S,c.b.c[0],c.b.c[1],sw*.6);

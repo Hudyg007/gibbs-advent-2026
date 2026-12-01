@@ -622,7 +622,7 @@ NEW[15]={title:'Memory Match',type:'Memory',icon:'stocking',startLabel:'Deal the
    const keys=set?shuffle(set).slice(0,pairs):shuffle(Object.keys(CARDS)).slice(0,pairs);const deck=shuffle([...keys,...keys]);
    let cols,rows;const layout=()=>{const r=api.stage.getBoundingClientRect(),land=r.width>=r.height*1.05;const n=deck.length;
      const opts=n===12?(land?[4,3]:[3,4]):n===16?[4,4]:(land?[6,4]:[4,6]);[cols,rows]=opts;const gap=Math.max(6,Math.min(r.width,r.height)*.018);
-     const cell=Math.floor(Math.min((r.width*.96-(cols-1)*gap)/cols,(r.height-msg.offsetHeight-28-(rows-1)*gap)/rows,220));
+     const cell=Math.floor(Math.min((r.width*.96-(cols-1)*gap)/cols,(r.height-msg.offsetHeight-56-(rows-1)*gap)/rows,220));
      grid.style.setProperty('--gap',gap+'px');grid.style.gridTemplateColumns=`repeat(${cols},${cell}px)`;grid.style.gridAutoRows=cell+'px';return cell};
    let cell=layout();api.on(window,'resize',()=>{cell=layout()});
    const btns=deck.map((k,i)=>{const b=el('button','mc deal',`<div class="in"><div class="f back"></div><div class="f front"><canvas></canvas></div></div>`);b.type='button';
@@ -705,7 +705,7 @@ NEW[16]={title:'Twin-Knob Sketch',type:'2 players',icon:'candle',startLabel:'Fro
   const doneBtn=api.btn('Done!','green small',()=>judge());doneBtn.style.cssText='position:absolute;z-index:3';doneBtn.hidden=true;
   const nextBtn=api.btn('Next picture','',()=>{if(round<2){round++;state='shake';stT=0;shaken=false;nextBtn.hidden=true;if(!(window.SFXB&&SFXB.play('13B'))){beep(300,0,.3,.05,'triangle');beep(240,.08,.3,.04,'triangle')}}else finish()});nextBtn.style.cssText='position:absolute;z-index:3';nextBtn.hidden=true;
   api.stage.append(doneBtn,nextBtn);
-  const placeBtns=()=>{doneBtn.style.right=(G.w-G.px-G.pw+G.u*.03)+'px';doneBtn.style.top=(G.py+G.u*.03)+'px';nextBtn.style.left='50%';nextBtn.style.transform='translateX(-50%)';nextBtn.style.top=(G.py+G.ph*.72)+'px'};
+  const placeBtns=()=>{doneBtn.style.right=(G.w-G.px-G.pw+G.u*.03)+'px';doneBtn.style.top=(G.py+G.u*.03)+'px';nextBtn.style.left='50%';nextBtn.style.transform='translateX(-50%)';const bh=nextBtn.offsetHeight||48;nextBtn.style.top=(G.fw>G.fh*1.05?G.fy+G.fh-G.tb/2-bh/2:G.py+G.ph-bh-G.u*.03)+'px'};
   function judge(){if(state!=='draw')return;state='judge';stT=0;doneBtn.hidden=true;const P=PICS[order[round]].p;
     const tp=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.008));for(let j=0;j<n;j++)tp.push([lerp(a[0],b[0],j/n),lerp(a[1],b[1],j/n)])}
     const cx=G.pw/2/G.u,cy=G.ph/2/G.u;const dp=[];for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.006));for(let j=0;j<n;j++)dp.push([lerp(a[0],b[0],j/n)-cx,lerp(a[1],b[1],j/n)-cy])}
@@ -714,7 +714,7 @@ NEW[16]={title:'Twin-Knob Sketch',type:'2 players',icon:'candle',startLabel:'Fro
     cov/=tp.length;prec=dp.length?prec/dp.length:0;const sc=Math.round(100*Math.pow(clamp(cov*.6+prec*.4,0,1),1.4));scores.push(sc);
     const verdict=sc>=85?'A masterpiece!':sc>=70?'Beautiful!':sc>=50?'Pretty good!':sc>=30?'Very… artistic!':'Modern art!';res={sc,verdict,n:PICS[order[round]].n};
     if(sc>=50){sfx.win();sp.burst(G.w/2,G.py+G.ph*.4,26,'255,226,120',1.6)}else sfx.good();
-    api.later(()=>{if(state==='judge'){nextBtn.textContent=round<2?'Shake it clear, next picture':'See how you did';nextBtn.hidden=false;nextBtn.focus({preventScroll:true})}},900)}
+    api.later(()=>{if(state==='judge'){nextBtn.textContent=round<2?'Shake it clear, next picture':'See how you did';nextBtn.hidden=false;placeBtns();nextBtn.focus({preventScroll:true})}},900)}
   function finish(){const avg=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);api.end({stars:avg>=70?3:avg>=45?2:1,title:avg>=70?'True artists!':'What a team!',
     text:`Your drawings matched <b>${scores.join('%</b>, <b>')}%</b>. Average: <b>${avg}%</b>. Swap knobs and try again!`})}
   beginRound();

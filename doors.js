@@ -15,7 +15,7 @@ const css=`
 .ghead{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:clamp(8px,1.6vmin,14px) clamp(12px,2vmin,20px) clamp(4px,1vmin,8px);border-bottom:2px dashed rgba(122,59,18,.25)}
 .ghead .holly{width:clamp(34px,5.5vmin,54px);flex:none;transform:rotate(-14deg)}
 .ghead .tt{flex:1;min-width:0}
-.ghead .eb{font-size:clamp(11px,1.5vmin,14px);letter-spacing:.14em;text-transform:uppercase;color:#8a4a1c}
+.ghead .eb{font-size:clamp(11px,1.5vmin,14px);letter-spacing:.14em;text-transform:uppercase;color:#8a4a1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ghead h2{margin:0;font-family:var(--tag);font-weight:400;font-size:clamp(20px,3.6vmin,36px);line-height:1.05;color:var(--berry);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gscore{font:600 clamp(14px,2.2vmin,22px)/1 var(--ui);background:#fff8e6;border:2px solid #d9b46a;border-radius:999px;padding:.4em .8em;white-space:nowrap;color:#5a2a0c}
 .gscore:empty{display:none}
@@ -52,6 +52,7 @@ const css=`
 .treat .fact{display:flex;gap:14px;align-items:flex-start;margin:.8em 0}.treat .fact img{width:clamp(36px,6vmin,56px);flex:none}
 .treat .icon{float:right;width:clamp(80px,16vmin,150px);margin:0 0 10px 16px}
 .treat .bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:1.2em}
+@media (min-width:601px) and (max-width:900px){.ghead .eb{letter-spacing:.05em;font-size:11px}}
 @media (max-width:600px){.ghead .holly{display:none}.ghead{flex-wrap:wrap;row-gap:2px;justify-content:flex-end}.ghead .tt{order:1;flex:1 0 100%}.ghead .eb{font-size:10px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghead h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px}}
 @media (prefers-reduced-motion:reduce){#game,.gbook{transition:none}.stars img.pop{animation:none}}
 `;

@@ -337,7 +337,7 @@ GAMES[9]={title:'Big City Crosswalk',type:'Dodge',icon:'candy',startLabel:'Let�
   function fill(){traffic={};const g=geo();for(const r of [1,2,4,5]){traffic[r]=[];let x=-rnd(0,4);while(x<g.w/g.ys[r].L+6){const v={...pick(CARS)};v.x=x;traffic[r].push(v);x+=v.len+rnd(3.4,6.5)-cross*.5}}}
   function placeCanes(){items=[];const used=new Set();for(let i=0;i<4;i++){const r=pick([1,2,3,4,5]),c=pick([0,1,2,4,5,6]);const k=r+','+c;if(used.has(k))continue;used.add(k);items.push({r,c,ph:R()*6})}}
   fill();placeCanes();
-  function act(dir){if(done||T<1.6||hit||hop)return;let nr=row,nc=col;if(dir==='up')nr=row+1;if(dir==='left')nc=Math.max(0,col-1);if(dir==='right')nc=Math.min(COLS-1,col+1);if(dir==='down')nr=Math.max(0,row-1);
+  function act(dir){if(done||T<1.6||hit||hop||party||row>=ROWS-1)return;let nr=row,nc=col;if(dir==='up')nr=Math.min(ROWS-1,row+1);if(dir==='left')nc=Math.max(0,col-1);if(dir==='right')nc=Math.min(COLS-1,col+1);if(dir==='down')nr=Math.max(0,row-1);
    if(nr===row&&nc===col)return;hop={fr:row,fc:col,tr:nr,tc:nc,t:0};if(!(window.SFXB&&SFXB.play('11A',1,dir===`up`?1.05:.95)))sfx.note(dir==='up'?740:620,.12)}
   api.on(C.c,'pointerdown',e=>{const [x]=C.pos(e);const f=x/C.w;act(f<.2?'left':f>.8?'right':'up')});
   api.key((e,down)=>{const m={ArrowUp:'up',Enter:'up',' ':'up',ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down'}[e.key];if(!m)return false;if(down&&!e.repeat)act(m);return true});
@@ -554,7 +554,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
    // big signal at the top for the whole family
    if(go){const m=ctl.mode;const lab=hidden()?'Hidden! Safe to move':m==='sleep'?(held?'Tiptoe… tiptoe…':'Hold to tiptoe'):m==='stir'?'Someone’s stirring… freeze!':'FREEZE!';
     const col=hidden()?'#bff0c6':m==='sleep'?'#fff3c4':m==='stir'?'#ffd34d':'#ff8a8a';if(!bubble)text(ctx,lab,w/2,h*.07-(h0-h)*.6,clamp(h*(m==='look'?.07:.05),18,m==='look'?56:38),col);
-    if(m!=='sleep'&&!hidden()){ctx.strokeStyle=m==='look'?'rgba(255,90,90,.6)':'rgba(255,210,80,.45)';ctx.lineWidth=u*1.6;ctx.strokeRect(u*.8,u*.8,w-u*1.6,h-u*1.6)}}
+    if(m!=='sleep'&&!hidden()){ctx.strokeStyle=m==='look'?'rgba(255,90,90,.6)':'rgba(255,210,80,.45)';ctx.lineWidth=u*1.6;ctx.strokeRect(u*.8,u*.8-(h0-h),w-u*1.6,h0-u*1.6)}}
    // progress strip
    {const bw=w*.5,bx=w*.25,by=h*.965;ctx.fillStyle='rgba(20,14,8,.5)';rr(ctx,bx,by-u*.7,bw,u*1.4,u);ctx.fill();ctx.fillStyle='#f2c14e';rr(ctx,bx,by-u*.7,bw*clamp(ex/GOAL,0,1),u*1.4,u);ctx.fill();
     [...SPOTS.slice(1).map(s=>s.x),GOAL].forEach(sx=>{ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(bx+bw*sx/GOAL,by,u*1.1,0,6.283);ctx.fill()})}
