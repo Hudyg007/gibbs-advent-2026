@@ -703,9 +703,9 @@ NEW[16]={title:'Twin-Knob Sketch',type:'2 players',icon:'candle',startLabel:'Fro
   function judge(){if(state!=='draw')return;state='judge';stT=0;doneBtn.hidden=true;const P=PICS[order[round]].p;
     const tp=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.008));for(let j=0;j<n;j++)tp.push([lerp(a[0],b[0],j/n),lerp(a[1],b[1],j/n)])}
     const cx=G.pw/2/G.u,cy=G.ph/2/G.u;const dp=[];for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.006));for(let j=0;j<n;j++)dp.push([lerp(a[0],b[0],j/n)-cx,lerp(a[1],b[1],j/n)-cy])}
-    const tol=.035;let cov=0,prec=0;for(const q of tp){for(const d of dp){if(Math.abs(q[0]-d[0])<tol&&Math.hypot(q[0]-d[0],q[1]-d[1])<tol){cov++;break}}}
-    for(const d of dp){for(const q of tp){if(Math.abs(q[0]-d[0])<tol*1.6&&Math.hypot(q[0]-d[0],q[1]-d[1])<tol*1.6){prec++;break}}}
-    cov/=tp.length;prec=dp.length?prec/dp.length:0;const sc=Math.round(100*clamp(cov*.8+prec*.2,0,1));scores.push(sc);
+    const tol=.022;let cov=0,prec=0;for(const q of tp){for(const d of dp){if(Math.abs(q[0]-d[0])<tol&&Math.hypot(q[0]-d[0],q[1]-d[1])<tol){cov++;break}}}
+    for(const d of dp){for(const q of tp){if(Math.abs(q[0]-d[0])<tol*1.4&&Math.hypot(q[0]-d[0],q[1]-d[1])<tol*1.4){prec++;break}}}
+    cov/=tp.length;prec=dp.length?prec/dp.length:0;const sc=Math.round(100*Math.pow(clamp(cov*.6+prec*.4,0,1),1.4));scores.push(sc);
     const verdict=sc>=85?'A masterpiece!':sc>=70?'Beautiful!':sc>=50?'Pretty good!':sc>=30?'Very… artistic!':'Modern art!';res={sc,verdict,n:PICS[order[round]].n};
     if(sc>=50){sfx.win();sp.burst(G.w/2,G.py+G.ph*.4,26,'255,226,120',1.6)}else sfx.good();
     api.later(()=>{if(state==='judge'){nextBtn.textContent=round<2?'Shake it clear, next picture':'See how you did';nextBtn.hidden=false;nextBtn.focus({preventScroll:true})}},900)}
