@@ -479,7 +479,7 @@ function curtain(ctx,x,y,s,t){ctx.save();ctx.translate(x,y);const k=s/100;ctx.sc
  ctx.fillStyle='#f2c14e';ctx.fillRect(-30,-156,60,6);ctx.restore()}
 
 GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe in',
- how:'Shhh! An elf is sneaking through a sleeping house to fill the stockings by the fire. Hold your finger down (or hold OK) to tiptoe, and let go to freeze. Keep moving while everyone snores, but the moment someone stirs or the dog lifts an ear, FREEZE! Caught moving? Back to the last hiding spot. Hide behind the tree and the curtain to stay safe.',
+ how:'Shhh! An elf is sneaking through a sleeping house to fill the stockings by the fire. Hold your finger down (or hold OK) to tiptoe, and let go to freeze. Keep moving while everyone snores. When someone stirs or the dog lifts an ear, FREEZE and they’ll drift back to sleep. Keep walking and they’ll wake up! Caught moving? Back to the last hiding spot. Hide behind the tree and the curtain to stay safe.',
  start(api){const C=api.canvas(),ctx=C.ctx,fx=Fx();
   // world units are screen heights; the room is about 5.6 heights long
   const SPOTS=[{x:.35,n:'start'},{x:1.15,n:'tree'},{x:3.45,n:'curtain'}];const GOAL=5.02,CREAKS=[1.62,2.42,3.95,4.62];
@@ -489,7 +489,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
   api.key((e,down)=>{if(['Enter',' ','ArrowUp','ArrowRight'].includes(e.key)){held=down;return true}});
   const hidden=()=>SPOTS.some(s=>s.n!=='start'&&Math.abs(ex-s.x)<.14);
   const nearest=()=>SLEEP.reduce((a,b)=>Math.abs(b.x-ex)<Math.abs(a.x-ex)?b:a);
-  function stir(warn){ctl={mode:'stir',t:warn,who:nearest()};ctl.who.mode='stir';if(!(window.SFXB&&SFXB.play('17B'))){sfx.note(330,.2);api.later(()=>sfx.note(294,.25),180)}}
+  function stir(warn){ctl={mode:'stir',t:warn,who:nearest(),sus:0};ctl.who.mode='stir';if(!(window.SFXB&&SFXB.play('17B'))){sfx.note(330,.2);api.later(()=>sfx.note(294,.25),180)}}
   if(window.__test)window.__test.g10=()=>({mode:ctl.mode,hidden:hidden(),ex,done,back:!!back});
   api.loop(dt=>{const w=C.w,h0=C.h,h=Math.min(h0,w*1.2),u=Math.min(w,h)/100;T+=dt;const go=T>1.6&&!done&&!back;
    ctx.fillStyle='#1b2244';ctx.fillRect(0,0,w,h0);if(h0>h){ctx.fillStyle='rgba(255,255,255,.035)';for(let wx=Math.floor(cam*10)/10;wx<cam+w/h+.1;wx+=.1)ctx.fillRect((wx-cam)*h,0,h*.035,h0-h);ctx.fillStyle='#3a2416';ctx.fillRect(0,0,w,h*.05);ctx.fillStyle='#2a180e';ctx.fillRect(0,h*.05,w,h*.012);for(let i=0;i<3;i++){const x=((i*.37+.2)*w);ctx.strokeStyle='#2f6b3a';ctx.lineWidth=h*.01;ctx.beginPath();ctx.moveTo(x-w*.15,h*.06);ctx.quadraticCurveTo(x,h*.12,x+w*.15,h*.06);ctx.stroke()}}ctx.save();ctx.translate(0,h0-h);
@@ -497,8 +497,8 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
    // danger cycle
    ctl.t-=dt;
    if(ctl.mode==='sleep'){if(T>1.6&&T-lastSnore>(window.SFXB?3.9:1.3)){lastSnore=T;if(!(window.SFXB&&SFXB.play('17A',.7)))sfx.note(98,.5)}if(ctl.t<=0&&!done)stir(Math.max(.8,1.15-ex*.05))}
-   else if(ctl.mode==='stir'){if(ctl.t<=0){ctl.mode='look';ctl.t=rnd(1.2,1.8);ctl.who.mode='look';if(!(window.SFXB&&SFXB.play('17C')))sfx.note(523,.15)}}
-   else if(ctl.mode==='look'){ctl.who.lx=clamp((ex-ctl.who.x)*4,-2,2);if(moving&&!hidden()){caught++;back={t:0,from:ex};bubble={x:ctl.who.x,s:pick(['Hmm? Who’s there?','Must be dreaming…','Was that a mouse?']),t:0};if(!(window.SFXB&&SFXB.play('17D')))sfx.bad();ctl.t=Math.min(ctl.t,.6)}
+   else if(ctl.mode==='stir'){if(moving&&!hidden())ctl.sus+=dt;if(ctl.t<=0&&ctl.sus<.45){ctl.who.mode='sleep';ctl={mode:'sleep',t:rnd(1.6,3.2),who:null}}else if(ctl.sus>=.45||ctl.t<=0){ctl.mode='look';ctl.t=rnd(1.2,1.8);ctl.who.mode='look';ctl.grace=.25;if(!(window.SFXB&&SFXB.play('17C')))sfx.note(523,.15)}}
+   else if(ctl.mode==='look'){ctl.who.lx=clamp((ex-ctl.who.x)*4,-2,2);if(moving&&!hidden())ctl.grace-=dt;if(moving&&!hidden()&&ctl.grace<=0&&!back){caught++;back={t:0,from:ex};bubble={x:ctl.who.x,s:pick(['Hmm? Who’s there?','Must be dreaming…','Was that a mouse?']),t:0};if(!(window.SFXB&&SFXB.play('17D')))sfx.bad();ctl.t=Math.min(ctl.t,.6)}
     if(ctl.t<=0){ctl.who.mode='sleep';ctl={mode:'sleep',t:rnd(1.6,3.2),who:null}}}
    if(moving){const before=ex;ex=Math.min(GOAL,ex+dt*.32);walkT+=dt;SPOTS.forEach(s=>{if(ex>=s.x)check=Math.max(check,s.x)});
     CREAKS.forEach(c=>{if(before<c&&ex>=c){creakT=.8;fx.add(0,0,'');if(ctl.mode==='sleep')stir(.55);if(!(window.SFXB&&SFXB.play('17E')))sfx.note(140,.3)}});
@@ -552,7 +552,7 @@ GAMES[10]={title:'Tiptoe Thief',type:'Sneak',icon:'stocking',startLabel:'Tiptoe 
    if(creakT>0){creakT-=dt;text(ctx,'Creeeak!',eX,FY-h*.3,h*.05,'#ffe0a0','#5a3a10')}
    if(bubble){bubble.t+=dt;const x=X(bubble.x);ctx.globalAlpha=Math.min(1,(2.2-bubble.t)*2);text(ctx,bubble.s,clamp(x,w*.25,w*.75),h*.14,clamp(h*.045,16,34));ctx.globalAlpha=1;if(bubble.t>2.2)bubble=null}
    // big signal at the top for the whole family
-   if(go){const m=ctl.mode;const lab=hidden()?'Hidden! Safe to move':m==='sleep'?(held?'Tiptoe… tiptoe…':'Hold to tiptoe'):m==='stir'?'Uh oh… someone’s waking!':'FREEZE!';
+   if(go){const m=ctl.mode;const lab=hidden()?'Hidden! Safe to move':m==='sleep'?(held?'Tiptoe… tiptoe…':'Hold to tiptoe'):m==='stir'?'Someone’s stirring… freeze!':'FREEZE!';
     const col=hidden()?'#bff0c6':m==='sleep'?'#fff3c4':m==='stir'?'#ffd34d':'#ff8a8a';if(!bubble)text(ctx,lab,w/2,h*.07-(h0-h)*.6,clamp(h*(m==='look'?.07:.05),18,m==='look'?56:38),col);
     if(m!=='sleep'&&!hidden()){ctx.strokeStyle=m==='look'?'rgba(255,90,90,.6)':'rgba(255,210,80,.45)';ctx.lineWidth=u*1.6;ctx.strokeRect(u*.8,u*.8,w-u*1.6,h-u*1.6)}}
    // progress strip
