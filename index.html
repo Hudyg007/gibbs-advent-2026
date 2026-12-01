@@ -1,0 +1,705 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Snowbright Village Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Cinzel:wght@700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: the painting rendered as a 3D "living picture"; animated life drawn on top; glass controls in the corners */
+:root{
+  --night:#16264d; --ink:#2a1d14; --brass:#c99a3e; --brass-hi:#f5d98a; --plaque:#fbf3dc; --berry:#a8232f; --wood:#6b3f22; --wood-dk:#3d2213;
+  --glass:rgba(12,20,44,.6); --glass-line:rgba(255,255,255,.18); --gold:#f2c14e;
+  --tag:"IM Fell English SC","Georgia",serif; --numf:"Cinzel","Georgia",serif; --ui:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--night);color:#fff;font-family:var(--ui);overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{cursor:grab} #gl.drag{cursor:grabbing}
+#fx,#snowNear{pointer-events:none}
+#snowNear{width:100%;height:100%}
+#tags{position:fixed;inset:0;pointer-events:none}
+.spot{position:absolute;left:0;top:0;width:var(--ts,40px);height:var(--ts,40px);margin:calc(var(--ts,40px)/-2) 0 0 calc(var(--ts,40px)/-2);border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:opacity .5s;will-change:transform}
+body.zoomed .spot{opacity:0;pointer-events:none}
+.spot .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffaf0 0,var(--plaque) 55%,#e8d6ab 100%);
+  box-shadow:0 0 0 2px var(--brass),0 0 0 4px #6b4a1c,0 3px 8px rgba(0,0,0,.55);display:grid;place-items:center;transition:transform .25s}
+.spot .num{font-family:var(--numf);color:var(--berry);font-size:calc(var(--ts,40px)*.46);line-height:1;transform:translateY(1px)}
+.spot:hover .disc,.spot:focus-visible .disc{transform:scale(1.12)}
+.spot:focus-visible{outline:none}
+.spot:focus-visible .disc{box-shadow:0 0 0 2px var(--brass),0 0 0 4px #fff,0 3px 8px rgba(0,0,0,.55)}
+.spot.today::before{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(circle,rgba(255,226,140,.9) 0,rgba(255,200,90,.4) 45%,rgba(255,200,90,0) 70%);animation:glow 2s ease-in-out infinite}
+.spot.today .disc{box-shadow:0 0 0 2px var(--brass-hi),0 0 0 4px #8a5d16,0 0 18px 4px rgba(255,214,120,.8)}
+.spot.open .disc{background:radial-gradient(circle at 35% 30%,#fff3c4 0,#f2c75a 60%,#c9952c 100%)}
+.spot.open .num{color:#5a2a0c}
+.spot.shake .disc{animation:shake .4s}
+@keyframes glow{50%{opacity:.45;transform:scale(1.15)}}
+@keyframes shake{25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
+@keyframes breathe{50%{opacity:.55}}
+
+.panel{position:fixed;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;transition:opacity .5s}
+body.zoomed .panel{opacity:0;pointer-events:none}
+body.intro .panel,body.intro .spot{opacity:0;pointer-events:none}
+#introFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;color-scheme:dark}
+#tod{right:max(16px,env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));padding:6px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+#tod button{font:500 13px/1 var(--ui);color:#fff;background:none;border:0;border-radius:999px;padding:8px 11px;cursor:pointer}
+#tod button[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+#tod button:focus-visible{outline:2px solid #fff}
+#hint{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:10px 16px;font-size:14px;text-align:center;width:max-content;max-width:calc(100vw - 32px)}
+
+#doorway{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;perspective:1100px}
+#doorway[hidden]{display:none!important}
+.frame{position:relative;width:min(64vw,42vh);aspect-ratio:.66;border-radius:48% 48% 6px 6px/30% 30% 6px 6px;
+  background:linear-gradient(#2a170c,#1c0f07);box-shadow:0 0 0 6px #7a5a3a,0 0 0 10px #3b2516,0 30px 60px rgba(0,0,0,.6),0 0 120px 40px rgba(255,190,90,.25);
+  transform:scale(.25) translateZ(-200px);opacity:0;transition:transform .7s cubic-bezier(.2,.8,.2,1.1),opacity .4s;pointer-events:auto}
+#doorway.show .frame{transform:none;opacity:1}
+.inside{position:absolute;inset:3.2%;border-radius:inherit;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#fff3cf 0,#ffd27a 40%,#e9973c 80%,#a85a1d 100%);display:grid;place-items:center;text-align:center;color:var(--ink);padding:12% 10% 8%}
+.inside .card{display:grid;gap:.6em;justify-items:center;opacity:0;transform:translateY(12px);transition:opacity .5s .5s,transform .5s .5s}
+#doorway.opened .inside .card{opacity:1;transform:none}
+#doorway.film .inside .card{opacity:0!important;transform:translateY(12px)!important;transition:none}
+/* while a game is open the village is frozen: blur it once instead of a live backdrop blur every frame */
+body.gameOn #game{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(8,14,32,.6)!important}
+body.gameOn #gl,body.gameOn #fx,body.gameOn #snowNear{filter:blur(6px) brightness(.8)}
+.card .eyebrow{font-size:clamp(12px,1.6vh,16px);letter-spacing:.14em;text-transform:uppercase;color:#7a3b12}
+.card h2{margin:0;font-family:var(--tag);font-weight:400;font-size:clamp(22px,3.6vh,40px);line-height:1.05;color:var(--berry);text-wrap:balance}
+.card p{margin:0;font-size:clamp(13px,1.8vh,18px)}
+.btn{font:600 clamp(14px,1.9vh,19px)/1 var(--ui);border:0;border-radius:999px;padding:.75em 1.4em;cursor:pointer;background:var(--berry);color:#fff;box-shadow:0 3px 0 #6d141c}
+.btn.ghost{background:rgba(255,255,255,.65);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.leaf{position:absolute;inset:3.2%;border-radius:inherit;transform-origin:left center;transition:transform 1.4s cubic-bezier(.5,0,.2,1);cursor:pointer;
+  background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,0) 8%,rgba(0,0,0,0) 92%,rgba(0,0,0,.3)),repeating-linear-gradient(90deg,var(--wood) 0 22%,var(--wood-dk) 22% 23%),linear-gradient(var(--wood),var(--wood-dk));
+  box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+.leaf:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#doorway.opened .leaf{transform:rotateY(-108deg);pointer-events:none}
+.leaf .hinge{position:absolute;left:0;width:34%;height:3.2%;background:#2b2b2b;border-radius:0 6px 6px 0}
+.leaf .knob{position:absolute;right:9%;top:56%;width:7%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#b8862f 60%,#6b4a12)}
+.leaf .wreath{position:absolute;left:50%;top:30%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,transparent 46%,#1f5a35 47%,#2f7a4a 60%,#1f5a35 72%,transparent 73%);display:grid;place-items:center}
+.leaf .wreath span{width:56%;aspect-ratio:1;border-radius:50%;background:var(--plaque);box-shadow:0 0 0 3px var(--brass);display:grid;place-items:center;font-family:var(--numf);font-size:clamp(26px,5.5vh,60px);color:var(--berry);line-height:1}
+.leaf .hint{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:clamp(12px,1.7vh,16px);color:#f6dcb0;text-shadow:0 1px 2px #000;animation:breathe 2s infinite}
+#pv{left:max(16px,env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));padding:6px 8px;display:flex;align-items:center;gap:6px;font-size:14px;z-index:6}
+#pv[hidden]{display:none}#pv button{font:600 14px/1 var(--ui);color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:999px;padding:7px 11px;cursor:pointer}#pv b{min-width:5.5em;text-align:center}
+#doorElf{position:absolute;left:3%;bottom:0;width:30%;height:auto;align-self:end;justify-self:start;cursor:pointer;z-index:2}#doorElf[hidden]{display:none}
+#elfHint{left:max(16px,env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));padding:8px 14px;font:600 14px/1 var(--ui);color:#fff;cursor:pointer;border:1px solid var(--glass-line)}
+#dragonHint{left:calc(max(16px,env(safe-area-inset-left,0px)) + 92px);top:calc(14px + env(safe-area-inset-top,0px));padding:8px 14px;font:600 14px/1 var(--ui);color:#fff;cursor:pointer;border:1px solid var(--glass-line)}
+#pv{flex-wrap:wrap;max-width:calc(100vw - 32px)}
+@media (max-width:640px){#elfHint,#dragonHint{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}#hint{bottom:calc(62px + env(safe-area-inset-bottom,0px))}#pv{top:calc(64px + env(safe-area-inset-top,0px))}}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(251,243,220,.96);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;z-index:5}
+#toast.show{opacity:1}
+</style>
+
+<canvas id="gl"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="tags"></div>
+<canvas id="snowNear" aria-hidden="true"></canvas>
+<div id="tod" class="panel" role="group" aria-label="Time of day">
+  <button data-t="auto" aria-pressed="true">Auto</button><button data-t="morning" aria-pressed="false">Morning</button><button data-t="day" aria-pressed="false">Day</button><button data-t="dusk" aria-pressed="false">Dusk</button><button data-t="night" aria-pressed="false">Night</button>
+</div>
+<div id="hint" class="panel">Drag to explore the village, the forest and the North Pole. Tap people, animals and chimneys for surprises. Our elf and a little bearded dragon hide somewhere new every day: can you find them both?</div>
+<div id="doorway" hidden>
+  <div class="frame">
+    <div class="inside"><canvas id="doorElf" width="240" height="240" aria-label="Someone is peeking!" hidden></canvas><div class="card">
+      <div class="eyebrow" id="cEyebrow">December 1</div><h2 id="cTitle">Catch the Snowflakes</h2><p id="cTreat"></p>
+      <button class="btn" id="play" type="button">Play the game</button><button class="btn ghost" id="treatBtn" type="button">Today’s treat</button><button class="btn ghost" id="back" type="button">Back to the village</button>
+    </div></div>
+    <div class="leaf" id="leaf" role="button" tabindex="0" aria-label="Open the door"><div class="hinge" style="top:16%"></div><div class="hinge" style="top:80%"></div>
+      <div class="wreath"><span id="leafNum">1</span></div><div class="knob"></div><div class="hint">Tap to open</div></div>
+  </div>
+</div>
+<div id="pv" class="panel" hidden aria-label="Preview mode"><span>Preview</span><button id="pvPrev" aria-label="Previous day">‹</button><b id="pvDay"></b><button id="pvNext" aria-label="Next day">›</button><button id="pvAll">All</button><button id="pvElf">Show elf</button><button id="pvDrg">Show dragon</button><button id="pvExit">Exit</button></div>
+<button id="elfHint" class="panel" type="button">Elf hint</button><button id="dragonHint" class="panel" type="button">Dragon hint</button>
+<div id="toast" role="status"></div>
+<iframe id="introFrame" src="intro.html" title="Intro" allowtransparency="true"></iframe>
+
+<script src="elf.js" charset="utf-8"></script>
+<script src="hides.js" charset="utf-8"></script>
+<script src="train-data.js"></script>
+<script src="train.js"></script>
+<script src="reindeer.js"></script>
+<script src="dogscene.js" charset="utf-8"></script>
+<script src="foxpatch.js" charset="utf-8"></script>
+<script src="owlpatch.js" charset="utf-8"></script>
+<script src="deerpatch.js" charset="utf-8"></script>
+<script src="family.js" charset="utf-8"></script>
+<script src="firepatch.js" charset="utf-8"></script>
+<script src="sledpatch.js" charset="utf-8"></script>
+<script src="mattiapatch.js" charset="utf-8"></script>
+<script src="santapatch.js" charset="utf-8"></script>
+<script src="roofscene.js" charset="utf-8"></script>
+<script src="snowpatch.js" charset="utf-8"></script>
+<script>
+const IMG_R=2752/1536;
+const O=.12,S1=1-O,WORLD=3-2*O; // three paintings side by side, blended where they overlap
+const SPOTS=[[16.9,85.6,7],[27.5,87.5,2],[13.8,55,10],[26.6,54.2,4],[34.6,53.3,1],[32.25,36.7,17],
+ [12.2,32.3,21],[50.75,50,24],[56.2,50.2,9],[64.75,52.9,3],[66.75,26,14],[77,55.6,6],[93.5,50.2,20],[91.5,30.5,11],[78,33.2,16],
+ [64.85,78,8],[85,83.8,5],[45.15,51.3,13],
+ [42.9,61.8,18,2],[20,68,12,2],[64.15,64.5,15,2],[76.25,71.7,23,2],[85,36.7,22,2],
+ [74.7,47.3,19,0]];
+/* which doors can open: the family's own local date. Hidden preview mode (type "preview", hold the time buttons for 3 s, or add #preview) lets Hudson look at any day */
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// #day=N: open the calendar exactly as the family will on December N (no preview controls, fresh progress) - for a dress rehearsal
+const SIMDAY=(()=>{const m=location.hash.match(/day=(\d+)/);return m?Math.max(1,Math.min(25,+m[1])):0})();
+let PREVIEW=SIMDAY?0:(()=>{try{const h=location.hash.match(/preview(?:=(\d+))?/);if(h)return h[1]?+h[1]:25;const s=sessionStorage.getItem('sbPreview');return s?+s:0}catch(e){return 0}})();
+function realToday(){const d=new Date(),m=d.getMonth();if(m===11)return Math.min(d.getDate(),25);if(m===0)return 25;return 0} // Dec: that date; January: everything open; before December: nothing yet
+let TODAY=SIMDAY||PREVIEW||realToday();
+const OKEY=SIMDAY?'sbSimOpened':'sbOpened';if(SIMDAY){try{if(!sessionStorage.getItem('sbSimRun')){sessionStorage.setItem('sbSimRun','1');store.set(OKEY,'')}}catch(e){}} // a rehearsal starts with nothing opened
+const OPENED=new Set((store.get(OKEY)||'').split(',').filter(Boolean).map(Number));
+function sleepsUntil(n){const d=new Date(),t=new Date(d.getFullYear()+(d.getMonth()===0?-1:0),11,n);return Math.max(1,Math.round((t-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5))}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(/focus=/.test(location.hash)){const f=document.getElementById('introFrame');if(f)f.remove()} // close-up previews skip the intro
+let introOn=!!document.getElementById('introFrame');if(introOn)document.body.classList.add('intro');
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+/* ---------- WebGL: the painting with depth parallax and colour grading ---------- */
+const gl=document.getElementById('gl').getContext('webgl',{antialias:false,premultipliedAlpha:false});
+const VS=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision mediump float;varying vec2 v;uniform sampler2D t0,t1,t2,t3,t4,t5,t6,t8;uniform vec4 pr[7],ar[7],r8,pbox,sR;uniform float pulse,ovSat;uniform vec3 ovTint;uniform float pw,pmix,skyAmt;uniform vec3 ptint,skyTop,skyBot;uniform float glowAmt,time;uniform vec2 ctr,vis,off;uniform vec4 tint;uniform float bright,sat,lift,glowKeep,hatHide;uniform vec4 hatBox;
+float depth(vec2 u){float y=u.y;float d=smoothstep(.22,.42,y)*.35+smoothstep(.42,.7,y)*.35+smoothstep(.7,1.,y)*.3;return d;}
+const float S1=0.880;
+vec3 forestCol(vec2 a){vec3 c=texture2D(t0,a).rgb;vec2 px=a*vec2(2752.,1536.); // animated patches (deer, owl, fox, rabbits, campfire, sled, Mattia; one atlas texture) painted into the forest before the grade
+ for(int i=0;i<7;i++){vec2 q=(px-pr[i].xy)/pr[i].zw;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 o=texture2D(t6,ar[i].xy+q*ar[i].zw);c=c*(1.-o.a)+o.rgb;}}return c;}
+vec3 snowOver(vec3 b,vec2 sp,float k){vec2 q=(sp-sR.xy)/sR.zw;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 o=texture2D(t6,(vec2(k*204.,816.)+q*sR.zw)/vec2(1104.,1690.));b=b*(1.-o.a)+o.rgb;}return b;} // the living snowman (snowpatch.js): night, day, dusk versions
+vec3 tex3(vec2 w){vec2 a=vec2(clamp(w.x,.001,.999),w.y),b=vec2(clamp(w.x-S1,.001,.999),w.y),c=vec2(clamp(w.x-2.*S1,.001,.999),w.y);
+ if(w.x<S1+.06)return forestCol(a);if(w.x<2.*S1+.06)return texture2D(t1,b).rgb;return texture2D(t2,c).rgb;} // one painting per pixel (was all three, mixed)
+float glowAt(vec2 w){float m1=step(S1+.06,w.x),m2=step(2.*S1+.06,w.x);float k=m1+m2;vec2 l=vec2(clamp(w.x-k*S1,.001,.999),w.y);return texture2D(t3,vec2(l.x,(clamp(l.y,.001,.999)+k)/3.)).r*(.88+.12*sin(time*2.3+l.x*70.+l.y*40.));}
+void main(){vec2 u=ctr+(v-.5)*vis;float d=depth(u);u+=off*(d-.4);u.y=clamp(u.y,.001,.999);
+ vec3 c=tex3(u);float gw=glowAt(u);
+ float fk=0.;{vec2 fp=u*vec2(2752.,1536.);vec2 q=(fp-pr[4].xy)/pr[4].zw;if(u.x<S1+.06&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec2 hd=(fp-vec2(2292.,828.))/vec2(20.,34.); // the campfire makes its own light: keep its colour by day
+  fk=max(smoothstep(.62,.85,c.r)*clamp((c.r-c.b-.25)*4.,0.,1.),(1.-smoothstep(.6,1.,length(hd)))*smoothstep(.8,.92,dot(c,vec3(.299,.587,.114))));}}
+ vec2 lv=vec2(u.x-S1,u.y);u=lv;vec2 spx=lv*vec2(2752.,1536.);c=snowOver(c,spx,0.);
+ float hm=hatHide*smoothstep(hatBox.x,hatBox.x+.004,u.x)*(1.-smoothstep(hatBox.z-.004,hatBox.z,u.x))*smoothstep(hatBox.y,hatBox.y+.004,u.y)*(1.-smoothstep(hatBox.w-.002,hatBox.w,u.y));
+ c=mix(c,texture2D(t1,u-vec2(0.,.032)).rgb,hm);float L=dot(c,vec3(.299,.587,.114));
+ float warm=clamp((c.r-c.b)*2.2,0.,1.)*smoothstep(.45,.85,L);
+ vec3 g=mix(vec3(L),c,sat)*bright+lift;g=mix(g,g*tint.rgb,tint.a);g=mix(g,c*1.05,warm*glowKeep);g=mix(g,c,fk*(1.-glowAmt)*.85);
+ vec2 pu=vec2(clamp(lv.x,.001,.999),lv.y);vec2 pq=pu-vec2(0.,.032);
+ float f=pw*smoothstep(.0,.075,lv.x)*(1.-smoothstep(.925,1.,lv.x)); // painted day/evening village, fading into the neighbours across the overlaps
+ if(f>0.){vec3 pc=pmix<.001?snowOver(texture2D(t4,pu).rgb,spx,1.):pmix>.999?snowOver(texture2D(t5,pu).rgb,spx,2.):mix(snowOver(texture2D(t4,pu).rgb,spx,1.),snowOver(texture2D(t5,pu).rgb,spx,2.),pmix);
+  if(hm>0.)pc=mix(pc,mix(texture2D(t4,pq).rgb,texture2D(t5,pq).rgb,pmix),hm);g=mix(g,pc*ptint,f);}
+ float sk=clamp((c.b-c.r-.12)*5.,0.,1.)*(1.-smoothstep(.42,.56,L))*(1.-smoothstep(.22,.34,u.y)); // night-sky pixels in the forest and North Pole
+ vec2 wu=lv+vec2(S1,0.);vec2 md=(wu-vec2(.724,.08))/vec2(.065,.115);float mo=(1.-step(S1+.06,wu.x))*(1.-smoothstep(.6,1.,length(md)));sk=max(sk,mo); // the forest's painted moon
+ vec3 skc=mix(skyTop,skyBot,smoothstep(0.,.3,u.y))*mix(.88+.5*L,.97,mo);
+ g=mix(g,skc,max(sk*skyAmt,mo*step(.01,skyAmt))*(1.-f));
+ g=mix(g,mix(skyTop,vec3(.55,.5,.48),.5)*.85,clamp(gw*1.6,0.,1.)*skyAmt*(1.-glowAmt)*(1.-f)*.8); // forest and North Pole windows unlit by day
+ g+=vec3(1.,.68,.32)*gw*glowAmt*.42*(1.-f*.7);
+ vec2 sp=lv*vec2(2752.,1536.); // Christmas Eve: Santa (santapatch.js) drawn into the town painting, lit for the time of day, and the house he visits lighting up
+ g+=vec3(1.,.74,.36)*gw*pulse*1.1*smoothstep(pbox.x,pbox.x+20.,sp.x)*(1.-smoothstep(pbox.z-20.,pbox.z,sp.x))*smoothstep(pbox.y,pbox.y+20.,sp.y)*(1.-smoothstep(pbox.w-20.,pbox.w,sp.y));
+ vec2 sq=(sp-r8.xy)/r8.zw;if(sq.x>0.&&sq.x<1.&&sq.y>0.&&sq.y<1.){vec4 a=texture2D(t8,sq);float al=dot(a.rgb,vec3(.299,.587,.114));g=g*(1.-a.a)+mix(vec3(al),a.rgb,ovSat)*ovTint;}
+ gl_FragColor=vec4(g,1.);}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const ap=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+const U={};['ctr','vis','off','tint','bright','sat','lift','glowKeep','hatHide','hatBox','glowAmt','time','pw','pmix','ptint','skyAmt','skyTop','skyBot','r8','pbox','pulse','ovSat','ovTint'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+// texture 6: one atlas holding the forest patches (deer, owl, fox, rabbits), each re-uploaded while it animates and the forest is in view
+const ATW=1104,ATH=1690;const FPATCH=[['DEER0',0,412],['OWLPATCH',704,0],['FOXPATCH',0,0],['DEER1',364,412],['FIREPATCH',612,816],['SLEDPATCH',0,1140],['MATTIAPATCH',0,1384]]; // snowman row: 0..608 x 816..1116
+const atlasTex=(()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,ATW,ATH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.uniform1i(gl.getUniformLocation(prog,'t6'),6);return t})();
+const prLoc=[0,1,2,3,4,5,6].map(i=>gl.getUniformLocation(prog,'pr['+i+']')),arLoc=[0,1,2,3,4,5,6].map(i=>gl.getUniformLocation(prog,'ar['+i+']'));
+prLoc.forEach(l=>gl.uniform4f(l,-9,-9,1,1));const sRLoc=gl.getUniformLocation(prog,'sR');gl.uniform4f(sRLoc,-999,-999,1,1);
+function patchOf(name){if(name==='DEER0'||name==='DEER1'){const D=window.DEERPATCH;if(!D)return null;const p=D.PATCH[name==='DEER0'?0:1];return{R0:p,canvas:p.cv}}const P=window[name];return P?{R0:P.R0,canvas:P.canvas}:null}
+function patchSeen(R){const a=toScreen(R.x/2752,R.y/1536,0),b=toScreen((R.x+R.w)/2752,(R.y+R.h)/1536,0);return !zoomed&&b[0]>-20&&a[0]<vw+20&&b[1]>-20&&a[1]<vh+20}
+function updatePatches(dt){const v=vis();if(cam.cx-v[0]/2>=1.0)return; // forest out of view: its animations pause and nothing is uploaded
+  const drew={},seen={};const run=(name,P,R)=>{if(!P||!R)return;seen[name]=patchSeen(R);if(seen[name])drew[name]=P.update(dt)}; // only animate (and upload) patches that are on screen
+  run('FOXPATCH',window.FOXPATCH,window.FOXPATCH&&FOXPATCH.R0);run('OWLPATCH',window.OWLPATCH,window.OWLPATCH&&OWLPATCH.R0);
+  if(window.DEERPATCH){const a=patchSeen(DEERPATCH.PATCH[0]),b=patchSeen(DEERPATCH.PATCH[1]);if(a||b){const d=DEERPATCH.update(dt);drew.DEER0=d&&a;drew.DEER1=d&&b}}
+  ['FIREPATCH','SLEDPATCH','MATTIAPATCH'].forEach(n=>run(n,window[n],window[n]&&window[n].R0));
+  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  FPATCH.forEach(([name,ax,ay],i)=>{if(!drew[name])return;const P=patchOf(name);if(!P)return;gl.texSubImage2D(gl.TEXTURE_2D,0,ax,ay,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);
+    gl.uniform4f(prLoc[i],P.R0.x,P.R0.y,P.R0.w,P.R0.h);gl.uniform4f(arLoc[i],ax/ATW,ay/ATH,P.R0.w/ATW,P.R0.h/ATH)});
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)}
+// the snowman's three versions live in the same atlas, row at y 816
+function updateSnowman(dt){const P=window.SNOWPATCH;if(!P)return;const q=toScreen(760/2752,1280/1536,1);const seen=!zoomed&&q[0]>-60&&q[0]<vw+60&&q[1]>-60&&q[1]<vh+60;
+  if(!P.update(dt,seen))return;gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,816,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.uniform4f(sRLoc,P.R0.x,P.R0.y,P.R0.w,P.R0.h)}
+// texture 7: Santa's patch on Christmas Eve
+const SANTA_UNIT=7;
+const santaTex=(()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t})();
+gl.uniform1i(gl.getUniformLocation(prog,'t8'),SANTA_UNIT);gl.uniform4f(gl.getUniformLocation(prog,'r8'),-9999,-9999,1,1);
+let santaHush=1,santaWait=5,santaFollow=true,santaHome=null,santaWas=false;
+function updateSanta(dt){const P=window.SANTAPATCH;if(!P)return;
+  if(TODAY>=24&&!zoomed&&P.t<0){santaWait-=dt;if(santaWait<0){P.go();santaWait=45}}
+  const R=P.update(dt);const flying=!!R;
+  if(flying){gl.activeTexture(gl.TEXTURE0+SANTA_UNIT);gl.bindTexture(gl.TEXTURE_2D,santaTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.uniform4f(U.r8,P.R0.x,P.R0.y,P.R0.w,P.R0.h);
+    if(!santaWas&&santaFollow&&!zoomed)santaHome={...cam};
+    const c=P.cam();if(c&&santaHome&&santaFollow&&!zoomed&&!tween&&!drag&&!reduce){const z=Math.max(1,baseVis()[0]*.94*2752/c.w);const tg=clampCam({cx:S1+c.x/2752,cy:c.y/1536,z});const k=1-Math.exp(-dt*2.4);
+      cam.z=lerp(cam.z,tg.z,k);const c2=clampCam({cx:lerp(cam.cx,tg.cx,k),cy:lerp(cam.cy,tg.cy,k),z:cam.z});cam.cx=c2.cx;cam.cy=c2.cy}}
+  else{gl.uniform4f(U.r8,-9999,-9999,1,1);if(santaWas&&santaHome&&santaFollow&&!zoomed&&!tween)tween={from:{...cam},to:santaHome,t:0,dur:1.8,push:0};if(santaWas){santaHome=null;santaFollow=false}}
+  santaWas=flying;gl.uniform4f(U.pbox,...P.HOUSE);gl.uniform1f(U.pulse,flying?P.pulse():0);gl.uniform3f(U.ovTint,cur.oc0,cur.oc1,cur.oc2);gl.uniform1f(U.ovSat,cur.os)}
+let loaded=0,ready=false;
+['forest.jpg','village.jpg','northpole-anim.jpg','glow-notrain.png','day.jpg','dusk.jpg'].forEach((src,i)=>{const t=gl.createTexture(),im=new Image();
+  im.onload=()=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(prog,'t'+i),i);if(++loaded===6)ready=true};im.src=src});
+
+/* ---------- time of day ---------- */
+const TOD={ // grading of the night painting + how much glow/life to show
+  night:{bright:1,sat:1,lift:0,tint:[1,1,1,0],keep:0,glow:1,stars:1,birds:0,people:.82,pw:0,pmix:0,oc0:.84,oc1:.88,oc2:1.04,os:.9,pr:1,pg:1,pb:1,sky:0,t0:.2,t1:.3,t2:.5,b0:.3,b1:.4,b2:.6},
+  dusk:{bright:1.08,sat:.95,lift:.02,tint:[1.18,.86,.92,.55],keep:.6,glow:.75,stars:.3,birds:.3,people:.92,oc0:1.04,oc1:.86,oc2:.88,os:.9,pw:1,pmix:1,pr:1,pg:1,pb:1,sky:.9,t0:.62,t1:.42,t2:.55,b0:.95,b1:.62,b2:.48},
+  morning:{bright:1.3,sat:.8,lift:.05,tint:[1.12,.97,.9,.5],keep:.35,glow:.25,stars:0,birds:1,people:1,pw:1,pmix:0,oc0:1.04,oc1:.99,oc2:.95,os:.88,pr:1.05,pg:.99,pb:.93,sky:.9,t0:.74,t1:.82,t2:.92,b0:.96,b1:.88,b2:.8},
+  day:{bright:1.38,sat:.75,lift:.06,tint:[1.0,1.02,1.06,.4],keep:.15,glow:.08,stars:0,birds:1,people:1,pw:1,oc0:1.02,oc1:1.02,oc2:1.03,os:.86,pmix:0,pr:1,pg:1,pb:1,sky:.9,t0:.7,t1:.82,t2:.93,b0:.86,b1:.9,b2:.94}};
+const autoTod=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h>=6.5&&h<9.5?'morning':h>=9.5&&h<15.8?'day':h>=15.8&&h<17.6?'dusk':'night'};
+let todKey='auto',cur={...TOD[autoTod()],tint:[...TOD[autoTod()].tint]},from=null,to=null,todT=1;
+function setTod(k){todKey=k;document.querySelectorAll('#tod button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k));from={...cur,tint:[...cur.tint]};to=TOD[k==='auto'?autoTod():k];todT=0}
+document.querySelectorAll('#tod button').forEach(b=>b.onclick=()=>setTod(b.dataset.t));
+setInterval(()=>{if(todKey==='auto'&&to!==TOD[autoTod()])setTod('auto')},60000);
+
+/* ---------- camera ---------- */
+let vw,vh,dpr;const cam={cx:S1+.5,cy:.5,z:1};let home={cx:S1+.5,cy:.5,z:1},tween=null,zoomed=false;
+let off={x:0,y:0},offT={x:0,y:0},hoverOn=false;
+const fx=document.getElementById('fx'),g=fx.getContext('2d');const snowCv=document.getElementById('snowNear'),sg=snowCv.getContext('2d');
+function baseVis(){const A=vw/vh;return A>IMG_R?[1,IMG_R/A]:[A/IMG_R,1]}
+function vis(){const b=baseVis();return[b[0]*.94/cam.z,b[1]*.94/cam.z]}
+function clampCam(c){const v=[baseVis()[0]*.94/c.z,baseVis()[1]*.94/c.z];c.cx=clamp(c.cx,v[0]/2+.015,WORLD-v[0]/2-.015);c.cy=clamp(c.cy,v[1]/2+.015,1-v[1]/2-.015);return c}
+/* performance: the painting is drawn at most 1.5x the CSS pixels (and less if the device can't keep up); the effects layer at most 1.5x; the near snow at half size */
+let gdpr=1,QA=1;const QMAX=1.5;
+function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.6,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=Math.round(vw*gdpr);G.height=Math.round(vh*gdpr);fx.width=vw*dpr;fx.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
+  gl.viewport(0,0,G.width,G.height);g.setTransform(dpr,0,0,dpr,0,0);sg.setTransform(.5,0,0,.5,0,0);clampCam(cam);clampCam(home);
+  document.documentElement.style.setProperty('--ts',Math.round(clamp(Math.max(vw,vh*IMG_R)*.03,30,64))+'px');makeSnow()}
+const depthAt=y=>{const s=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};return s(.22,.42,y)*.35+s(.42,.7,y)*.35+s(.7,1,y)*.3};
+// image position (0..1) -> screen px, matching the shader's parallax
+let push=0;
+function toScreen(u,y,k=1){const v=vis();const d=depthAt(y);const uu=u+k*S1-off.x*(d-.4),yy=y-(off.y+push)*(d-.4);return[((uu-cam.cx)/v[0]+.5)*vw,((yy-cam.cy)/v[1]+.5)*vh,1/v[0]]}
+function toImage(sx,sy){const v=vis();const u=cam.cx+(sx/vw-.5)*v[0],y=cam.cy+(sy/vh-.5)*v[1];const d=depthAt(y);return[u+off.x*(d-.4),y+(off.y+push)*(d-.4)]}
+
+/* ---------- input ---------- */
+const glc=document.getElementById('gl');let drag=null,moved=false;
+/* smooth panning: the camera eases toward the finger, glides on after a flick, and eases back softly at the edges */
+const pan={tx:0,ty:0,vx:0,vy:0,glide:false,follow:false,samples:[]};
+const EDGE=.014; // how far past the edge a drag may stretch (inside the painting's margin, so nothing smears)
+function softEdge(c){const b=clampCam({...c});const r=(v,lim)=>{const o=v-lim;return lim+Math.sign(o)*EDGE*(1-Math.exp(-Math.abs(o)/EDGE))};return{cx:r(c.cx,b.cx),cy:r(c.cy,b.cy),z:c.z}}
+function panStop(){pan.vx=pan.vy=0;pan.glide=pan.follow=false}
+glc.addEventListener('pointerdown',e=>{if(zoomed)return;panStop();drag={x:e.clientX,y:e.clientY,cx:cam.cx,cy:cam.cy};pan.tx=cam.cx;pan.ty=cam.cy;pan.samples=[];moved=false;glc.setPointerCapture(e.pointerId)});
+glc.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!zoomed){hoverOn=true;offT.x=(e.clientX/vw-.5)*.035;offT.y=(e.clientY/vh-.5)*.02}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6){moved=true;santaFollow=false;glc.classList.add('drag')}
+  if(moved){const v=vis();const rx=drag.cx-dx/vw*v[0],ry=drag.cy-dy/vh*v[1];const t=softEdge({cx:rx,cy:ry,z:cam.z});pan.tx=t.cx;pan.ty=t.cy;
+    const now=performance.now();pan.samples.push([now,rx,ry]);while(pan.samples.length>2&&now-pan.samples[0][0]>110)pan.samples.shift()}});
+function panRelease(){const S=pan.samples,now=performance.now();pan.vx=pan.vy=0;
+  if(S.length>=2&&now-S[S.length-1][0]<100){const a=S[0],b=S[S.length-1],ms=Math.max(16,b[0]-a[0]);pan.vx=(b[1]-a[1])/ms*1000;pan.vy=(b[2]-a[2])/ms*1000;
+    const v=vis(),sp=Math.hypot(pan.vx,pan.vy),mx=v[0]*2.2;if(sp>mx){pan.vx*=mx/sp;pan.vy*=mx/sp}}
+  pan.glide=true;pan.samples=[]}
+glc.addEventListener('pointerup',e=>{glc.classList.remove('drag');if(drag&&!moved)tapScene(e.clientX,e.clientY);else if(drag&&moved)panRelease();drag=null});
+glc.addEventListener('pointercancel',()=>{glc.classList.remove('drag');if(drag&&moved)panRelease();drag=null});
+// a trackpad swipe or mouse wheel pans too (the wheel moves the village sideways)
+glc.addEventListener('wheel',e=>{if(zoomed||introOn||tween)return;e.preventDefault();const v=vis();let dx=e.deltaX,dy=e.deltaY;if(e.deltaMode===1){dx*=16;dy*=16}
+  if(!dx&&!e.shiftKey&&Math.abs(dy)>0){dx=dy;dy=0} else if(e.shiftKey&&!dx){dx=dy;dy=0}
+  if(!pan.follow){pan.tx=cam.cx;pan.ty=cam.cy}pan.glide=false;pan.follow=true;santaFollow=false;
+  const t=clampCam({cx:pan.tx+dx/vw*v[0],cy:pan.ty+dy/vh*v[1],z:cam.z});pan.tx=t.cx;pan.ty=t.cy},{passive:false});
+function updatePan(dt){if(tween||zoomed){if(tween)panStop();return}
+  if(drag&&moved){const k=1-Math.exp(-dt*28);cam.cx+=(pan.tx-cam.cx)*k;cam.cy+=(pan.ty-cam.cy)*k;home={...cam};return}
+  if(pan.follow){const k=1-Math.exp(-dt*10);cam.cx+=(pan.tx-cam.cx)*k;cam.cy+=(pan.ty-cam.cy)*k;if(Math.hypot(pan.tx-cam.cx,pan.ty-cam.cy)<1e-4){cam.cx=pan.tx;cam.cy=pan.ty;pan.follow=false}home={...cam};return}
+  if(!pan.glide)return;
+  cam.cx+=pan.vx*dt;cam.cy+=pan.vy*dt;const f=Math.exp(-dt*3.4);pan.vx*=f;pan.vy*=f;
+  const b=clampCam({...cam}),ox=cam.cx-b.cx,oy=cam.cy-b.cy,k=1-Math.exp(-dt*9);
+  if(ox){cam.cx-=ox*k;pan.vx*=Math.exp(-dt*14)}if(oy){cam.cy-=oy*k;pan.vy*=Math.exp(-dt*14)}
+  if(Math.hypot(pan.vx,pan.vy)<.002&&Math.abs(ox)<2e-4&&Math.abs(oy)<2e-4){clampCam(cam);pan.glide=false}
+  home={...cam}}
+glc.addEventListener('pointerleave',()=>{hoverOn=false});
+
+/* ---------- door tags ---------- */
+const tagsEl=document.getElementById('tags');const spotEls={};
+SPOTS.forEach(([x,y,n,k=1])=>{const b=document.createElement('button');b.className='spot';b.setAttribute('aria-label','Door '+n);
+  b.innerHTML=`<span class="disc"><span class="num">${n}</span></span>`;b.dataset.x=x/100;b.dataset.y=y/100;b.dataset.k=k;
+  b.addEventListener('click',e=>{audio();{const m=HIDES.tap(e.clientX,e.clientY);if(m){if(m.trim()){sparkle();say(m)}return}}if(n<=TODAY)flyTo(x/100+k*S1,y/100,n);
+    else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');const z=sleepsUntil(n);say(`Door ${n} opens on December ${n}. Only ${z} more sleep${z>1?'s':''}!`)}});
+  spotEls[n]=b;tagsEl.append(b)});
+function paintSpots(){for(const n in spotEls){const b=spotEls[n],d=+n;b.classList.toggle('today',d===TODAY);b.classList.toggle('open',OPENED.has(d)&&d<TODAY);b.classList.toggle('locked',d>TODAY)}}
+paintSpots();
+/* hidden preview mode */
+(()=>{const pv=document.getElementById('pv'),lab=document.getElementById('pvDay');
+ const setDay=d=>{TODAY=clamp(d,1,25);PREVIEW=TODAY;try{sessionStorage.setItem('sbPreview',TODAY)}catch(e){}lab.textContent=TODAY>24?'All open':'Dec '+TODAY;paintSpots()};
+ const on=()=>{pv.hidden=false;setDay(PREVIEW||Math.max(1,realToday()));say('Preview mode: pick any day. Only you can see this.')};
+ if(PREVIEW)setTimeout(on,50);
+ document.getElementById('pvPrev').onclick=()=>setDay(Math.min(TODAY,25)-1);document.getElementById('pvNext').onclick=()=>setDay(TODAY+1);document.getElementById('pvAll').onclick=()=>setDay(25);const goTo=w=>{const h=HIDES._H[w].hit;if(!h){say(w==='elf'?'The elf is behind today’s door. Tap the glowing door to open it.':'Nothing to show.');return}const [u,y]=toImage(h.x,h.y);tween={from:{...cam},to:clampCam({cx:u,cy:y,z:3}),t:0,dur:1.4,push:0};home={...tween.to}};
+ document.getElementById('pvElf').onclick=()=>goTo('elf');document.getElementById('pvDrg').onclick=()=>goTo('dragon');
+ document.getElementById('pvExit').onclick=()=>{PREVIEW=0;try{sessionStorage.removeItem('sbPreview')}catch(e){}TODAY=realToday();pv.hidden=true;paintSpots();say('Back to the real date.')};
+ let typed='';addEventListener('keydown',e=>{if(e.key.length!==1)return;typed=(typed+e.key.toLowerCase()).slice(-7);if(typed==='preview')on()});
+ let ht;const tod=document.getElementById('tod');tod.addEventListener('pointerdown',()=>{ht=setTimeout(on,3000)});['pointerup','pointerleave','pointercancel'].forEach(ev=>tod.addEventListener(ev,()=>clearTimeout(ht)));
+ window.addEventListener('hashchange',()=>{if(/preview/.test(location.hash))on()})})();
+
+/* ---------- life in the village ---------- */
+const INK='#2a1d14';
+const POND={x:.366,y:.724,rx:.066,ry:.03,tilt:0}; // figure-of-eight on the painted ice, clear of the tree in front
+const TREE={x:.5075,y:.5};let treeMode=0,treeFlash=0;
+const HAT={x:.2762,y:.8123};let hatT=1; // painted top hat; hatT 0..1 while it flips
+const KID={x:.318,y:.835};
+const SHOVEL={x:.715,y:.835,roofY:.64};
+const CAROL={x:.405,y:.607}; // in front of the bakery, clear of the dog and her owner
+const ROAD=[[.525,1.0],[.505,.93],[.49,.86],[.497,.79],[.512,.735]]; // ends before the square, where the dog and her owner play
+const CHIMNEYS=[[.1065,.2186],[.4486,.3250],[.5858,.3146],[.6165,.3373],[.7998,.2500],[.8356,.2560],[.9403,.2250],[.0890,.5527],[.7140,.5563],[.8300,.3928],[.9115,.5575],[.2833,.3797],[.0476,.2280],[.1508,.2480],[.1163,.3520],[.9560,.3360]]; // chimney tops, checked on zoomed crops
+const WINDOWS=[[.444,.52],[.576,.55],[.475,.57],[.4,.56],[.31,.535],[.66,.555],[.725,.54],[.12,.62],[.86,.55],[.8,.6],[.27,.82],[.15,.84],[.66,.84],[.2,.755],[.9,.86],[.56,.48],[.335,.37],[.66,.245]];
+const LAMPS=[[.444,.515],[.566,.47],[.505,.64],[.582,.69],[.775,.735],[.408,.93]];
+const skaters=[
+  {coat:'#a8232f',hat:'#f2c14e',hair:'#6b3f22',r:1,ph:0,sp:.38,state:'glide',st:0},
+  {coat:'#2b4a6e',hat:'#f4efe6',hair:'#e0b25a',r:.72,ph:1.5708,sp:.38,state:'glide',st:0}];
+const walkers=[
+  {coat:'#5a3a6b',hat:'#f2c14e',hair:'#3b2416',t:.15,dir:1,sp:.016,face:1,react:0},
+  {coat:'#2f6b47',hat:'#a8232f',hair:'#8a5a2b',t:.7,dir:-1,sp:.013,face:1,react:0}];
+const singers=[['#6b3f22','#b3263a','#3b2416'],['#2b4a6e','#f4efe6','#e0b25a'],['#7a2a2a','#2f6b47','#6b3f22'],['#3b4a6b','#f2c14e','#2a1d14']];
+let singing=0,highNote=0;
+let roofSampled=false,snowball=null,kidT=0;
+const smoke=[];CHIMNEYS.forEach((c,i)=>{for(let k=0;k<5;k++)smoke.push({c,t:(k/5+i*.13)%1})});
+let heartPuff=null;const sprays=[];
+/* bearded dragon hiding spots: [x, y, painting (0 forest, 1 village, 2 North Pole), facing]. Feet rest on the painted surface (checked on zoomed crops). */
+const DRAGON_SPOTS=[[.2762,.7915,1,1],[.455,.4608,1,1],[.649,.4778,1,-1],[.714,.557,1,1],[.0953,.5717,1,1],[.807,.302,0,-1],[.328,.633,0,1],[.309,.67,2,1],[.521,.362,2,-1],[.308,.804,2,1]];
+const elf={day:0,happy:0,sx:-999,sy:-999,r:0,found:false};function elfDay(){return TODAY>=1&&TODAY<=24?TODAY:1}
+const dragon=(()=>{const q=new URLSearchParams(location.search).get('dragon');const d=new Date();const n=q!==null?+q:((d.getMonth()*31+d.getDate())*7+3)%DRAGON_SPOTS.length;return{i:clamp(n|0,0,DRAGON_SPOTS.length-1),happy:0,sx:-999,sy:-999,r:0}})();
+const birds=Array.from({length:7},(_,i)=>({ox:i*.018,oy:Math.sin(i*1.7)*.012,ph:i}));let birdT=0;
+const twinkles=Array.from({length:40},(_,i)=>{const t=i/40;return{x:TREE.x+(Math.random()*2-1)*(.008+t*.036),y:.37+t*.24,ph:Math.random()*6.28,c:['#ff6070','#ffd166','#7fd3ff','#8dff9e','#fff2c0'][i%5]}});
+let shoot=null,shootWait=6,hatLanded=0;
+const burst=[]; // little stars / snow puffs
+
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g2=n>>8&255,b=n&255;const f=v=>Math.round(clamp(k>0?v+(255-v)*k:v*(1+k),0,255));return`rgb(${f(r)},${f(g2)},${f(b)})`}
+// storybook person: s = height in px. pose: walk|skate|sing|shovel|sit|wobble|throw|stand
+function person(x,y,s,p,pose,t){
+  g.save();g.translate(x,y);if(p.face<0)g.scale(-1,1);
+  const lw=Math.max(.7,s*.024);g.lineWidth=lw;g.strokeStyle=INK;g.lineJoin=g.lineCap='round';
+  const coat=p.coat,hat=p.hat;
+  let swing=0,lean=0,armL=.25,armR=.25,sit=false,bob=0;
+  if(pose==='walk'){swing=Math.sin(t)*.35;bob=Math.abs(Math.sin(t))*s*.02;armL=.15+swing*.6;armR=.15-swing*.6}
+  if(pose==='skate'){swing=Math.sin(t)*.25;lean=-.12;armL=1.2;armR=1.1}
+  if(pose==='wobble'){lean=Math.sin(t*3)*.35;armL=1.6+Math.sin(t*5)*.8;armR=1.6-Math.sin(t*5)*.8}
+  if(pose==='sing'){armL=armR=.7}
+  if(pose==='shovel'){lean=.25+Math.sin(t)*.12;armL=armR=.9+Math.sin(t)*.3}
+  if(pose==='throw'){armR=2.6-clamp(t,0,1)*2.4;armL=.4}
+  if(pose==='sit'){sit=true;armL=armR=1.3}
+  g.translate(0,-bob);g.rotate(lean);
+  // legs + boots
+  g.fillStyle='#2b2b3a';
+  if(sit){g.beginPath();g.roundRect(-s*.12,-s*.2,s*.42,s*.1,s*.04);g.fill();g.stroke();g.fillStyle='#3b2416';g.beginPath();g.ellipse(s*.32,-s*.17,s*.07,s*.06,0,0,6.283);g.fill();g.stroke()}
+  else for(const side of[-1,1]){const a=side*swing;g.save();g.translate(side*s*.07,-s*.32);g.rotate(a);g.beginPath();g.roundRect(-s*.045,0,s*.09,s*.27,s*.03);g.fill();g.stroke();
+    g.fillStyle='#3b2416';g.beginPath();g.ellipse(s*.02,s*.29,s*.07,s*.04,0,0,6.283);g.fill();g.stroke();g.fillStyle='#2b2b3a';g.restore()}
+  const by=sit?s*.16:0;g.translate(0,by);
+  // arms behind
+  const arm=(side,ang)=>{g.save();g.translate(side*s*.13,-s*.68);g.rotate(side*ang);g.strokeStyle=INK;g.lineWidth=s*.11+lw*2;g.beginPath();g.moveTo(0,0);g.lineTo(0,s*.27);g.stroke();
+    g.strokeStyle=coat;g.lineWidth=s*.11;g.stroke();g.fillStyle=hat;g.lineWidth=lw;g.strokeStyle=INK;g.beginPath();g.arc(0,s*.29,s*.055,0,6.283);g.fill();g.stroke();g.restore()};
+  arm(-1,armL);
+  // coat
+  {const gr=g.createLinearGradient(-s*.22,0,s*.22,0);gr.addColorStop(0,shade(coat,.12));gr.addColorStop(1,shade(coat,-.25));g.fillStyle=gr}g.beginPath();g.moveTo(-s*.15,-s*.74);g.quadraticCurveTo(0,-s*.79,s*.15,-s*.74);g.lineTo(s*.22,-s*.3);g.quadraticCurveTo(0,-s*.25,-s*.22,-s*.3);g.closePath();g.fill();g.stroke();
+  g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.moveTo(-s*.13,-s*.72);g.lineTo(-s*.06,-s*.73);g.lineTo(-s*.09,-s*.29);g.lineTo(-s*.19,-s*.31);g.closePath();g.fill();
+  g.fillStyle='#f4efe6';g.beginPath();g.moveTo(-s*.22,-s*.3);g.quadraticCurveTo(0,-s*.25,s*.22,-s*.3);g.lineTo(s*.225,-s*.26);g.quadraticCurveTo(0,-s*.21,-s*.225,-s*.26);g.closePath();g.fill();
+  g.fillStyle='#d9a441';for(const yy of[-.62,-.5,-.38]){g.beginPath();g.arc(s*.02,s*yy,s*.018,0,6.283);g.fill()}
+  // scarf with fluttering tail
+  g.fillStyle=hat;g.beginPath();g.roundRect(-s*.13,-s*.79,s*.26,s*.07,s*.03);g.fill();g.stroke();
+  const fl=Math.sin(t*1.7)*s*.03;g.beginPath();g.moveTo(-s*.08,-s*.74);g.quadraticCurveTo(-s*.2,-s*.68+fl,-s*.24,-s*.6+fl);g.lineTo(-s*.17,-s*.6+fl);g.quadraticCurveTo(-s*.12,-s*.68,-s*.02,-s*.73);g.closePath();g.fill();g.stroke();
+  arm(1,armR);
+  if(pose==='sing'){g.fillStyle='#7a2a2a';g.beginPath();g.roundRect(-s*.13,-s*.58,s*.26,s*.12,s*.02);g.fill();g.stroke();g.fillStyle='#f4efe6';g.fillRect(-s*.11,-s*.565,s*.22,s*.02)}
+  if(pose==='shovel'){g.strokeStyle='#6b3f22';g.lineWidth=s*.035;g.beginPath();g.moveTo(s*.1,-s*.45);g.lineTo(s*.42,-s*.05);g.stroke();g.fillStyle='#8a8f99';g.strokeStyle=INK;g.lineWidth=lw;g.beginPath();g.moveTo(s*.36,-s*.08);g.lineTo(s*.52,-s*.02);g.lineTo(s*.47,s*.05);g.lineTo(s*.32,0);g.closePath();g.fill();g.stroke()}
+  // head
+  const hy=-s*.89;g.fillStyle=p.hair;g.beginPath();g.ellipse(0,hy+s*.02,s*.135,s*.13,0,0,6.283);g.fill();
+  g.fillStyle='#f3cfae';g.beginPath();g.arc(0,hy,s*.12,0,6.283);g.fill();g.stroke();
+  g.fillStyle='rgba(230,110,110,.55)';g.beginPath();g.arc(s*.06,hy+s*.035,s*.025,0,6.283);g.fill();g.beginPath();g.arc(-s*.05,hy+s*.035,s*.025,0,6.283);g.fill();
+  g.fillStyle=INK;g.beginPath();g.arc(s*.045,hy+s*.005,s*.016,0,6.283);g.fill();g.beginPath();g.arc(-s*.025,hy+s*.005,s*.016,0,6.283);g.fill();g.strokeStyle=INK;g.lineWidth=lw*.8;if(!(pose==='sing'||p.mouth)){g.beginPath();g.arc(s*.012,hy+s*.045,s*.03,.3,2.6);g.stroke()}g.lineWidth=lw;
+  if(pose==='sing'||p.mouth){g.beginPath();g.ellipse(s*.01,hy+s*.06,s*.022,s*.03,0,0,6.283);g.fill()}
+  // bobble hat (can pop off)
+  const pop=p.hatPop||0;g.save();g.translate(0,-Math.sin(pop*Math.PI)*s*.5);g.rotate(pop*6.283);
+  g.fillStyle=hat;g.beginPath();g.moveTo(-s*.125,hy-s*.06);g.quadraticCurveTo(-s*.12,hy-s*.24,0,hy-s*.25);g.quadraticCurveTo(s*.12,hy-s*.24,s*.125,hy-s*.06);g.closePath();g.fill();g.stroke();
+  g.fillStyle=shade(hat,-.18);g.beginPath();g.roundRect(-s*.135,hy-s*.095,s*.27,s*.05,s*.022);g.fill();g.stroke();
+  g.fillStyle='#fff';g.beginPath();g.arc(0,hy-s*.27,s*.045,0,6.283);g.fill();g.stroke();g.restore();
+  g.restore()}
+function drawDog(x,y,s,t,face,run){ // the family labradoodle: curly white coat, black ear, eye patch and saddle, red scarf
+  g.save();g.translate(x,y);g.scale(face,1);if(run)g.rotate(.12);
+  const lw=Math.max(.7,s*.045),W='#f7f7f4',B='#26262b',sh='rgba(150,160,175,.55)';
+  g.fillStyle='rgba(60,70,90,.18)';g.beginPath();g.ellipse(0,0,s*.42,s*.06,0,0,6.283);g.fill();
+  const sp=run?16:7,a=Math.sin(t*sp)*s*(run?.12:.06);
+  const leg=(lx,ph,col)=>{const o=Math.sin(t*sp+ph)*s*(run?.12:.06);g.strokeStyle=INK;g.lineWidth=s*.11+lw*2;g.lineCap='round';g.beginPath();g.moveTo(s*lx,-s*.24);g.lineTo(s*lx+o,-s*.02);g.stroke();g.strokeStyle=col;g.lineWidth=s*.11;g.beginPath();g.moveTo(s*lx,-s*.24);g.lineTo(s*lx+o,-s*.02);g.stroke()};
+  leg(-.2,1.6,'#d9dbe0');leg(.16,4.7,'#d9dbe0');
+  // tail plume
+  const wag=Math.sin(t*(run?24:10))*.45;g.save();g.translate(-s*.3,-s*.36);g.rotate(-.6+wag);
+  [[0,0,.09],[-.03,-.1,.09],[-.02,-.19,.08]].forEach(([cx,cy,r])=>{g.fillStyle=W;g.strokeStyle=INK;g.lineWidth=lw;g.beginPath();g.arc(s*cx,s*cy,s*r,0,6.283);g.fill();g.stroke()});g.restore();
+  // fluffy body from overlapping curls
+  const body=[[-.24,-.33,.13],[-.1,-.38,.14],[.05,-.38,.14],[.19,-.35,.13],[-.17,-.25,.12],[0,-.26,.13],[.17,-.26,.12]];
+  g.strokeStyle=INK;g.lineWidth=lw*2;body.forEach(([cx,cy,r])=>{g.beginPath();g.arc(s*cx,s*cy,s*r,0,6.283);g.stroke()});
+  g.fillStyle=W;body.forEach(([cx,cy,r])=>{g.beginPath();g.arc(s*cx,s*cy,s*r,0,6.283);g.fill()});
+  g.fillStyle=sh;g.beginPath();g.ellipse(0,-s*.19,s*.26,s*.05,0,0,6.283);g.fill();
+  // black saddle patch
+  g.fillStyle=B;[[-.12,-.44,.075],[-.02,-.46,.075],[.07,-.44,.065],[-.06,-.4,.07]].forEach(([cx,cy,r])=>{g.beginPath();g.arc(s*cx,s*cy,s*r,0,6.283);g.fill()});
+  leg(-.12,0,W);leg(.24,3.1,W);
+  // head
+  const hb=run?Math.sin(t*16)*s*.02:Math.sin(t*2)*s*.01;g.save();g.translate(s*.33,-s*.52+hb);
+  const hd=[[0,0,.14],[.08,-.07,.1],[.13,.05,.09],[-.03,-.09,.09]];
+  g.strokeStyle=INK;g.lineWidth=lw*2;hd.forEach(([cx,cy,r])=>{g.beginPath();g.arc(s*cx,s*cy,s*r,0,6.283);g.stroke()});
+  g.fillStyle=W;hd.forEach(([cx,cy,r])=>{g.beginPath();g.arc(s*cx,s*cy,s*r,0,6.283);g.fill()});
+  g.fillStyle=B;g.beginPath();g.arc(s*.075,-s*.035,s*.055,0,6.283);g.fill(); // eye patch
+  g.fillStyle='#fff';g.beginPath();g.arc(s*.08,-s*.04,s*.022,0,6.283);g.fill();g.fillStyle='#120c08';g.beginPath();g.arc(s*.085,-s*.04,s*.014,0,6.283);g.fill();
+  g.fillStyle=B;g.beginPath();g.ellipse(s*.225,s*.035,s*.035,s*.028,0,0,6.283);g.fill(); // nose
+  if(run){g.fillStyle='#e8798a';g.beginPath();g.ellipse(s*.17,s*.12,s*.025,s*.045,.3,0,6.283);g.fill()}
+  // floppy black ear
+  const fl=Math.sin(t*(run?18:3))*.15;g.save();g.translate(-s*.05,-s*.08);g.rotate(.25+fl);g.fillStyle=B;g.strokeStyle=INK;g.lineWidth=lw;g.beginPath();g.ellipse(0,s*.1,s*.055,s*.12,0,0,6.283);g.fill();g.stroke();g.restore();
+  g.restore();
+  // red knitted scarf
+  g.strokeStyle='#b8322e';g.lineWidth=s*.07;g.lineCap='round';g.beginPath();g.moveTo(s*.2,-s*.48);g.quadraticCurveTo(s*.27,-s*.38,s*.38,-s*.42);g.stroke();
+  g.lineWidth=s*.05;g.beginPath();g.moveTo(s*.27,-s*.4);g.lineTo(s*.22-(run?s*.08:0),-s*.3);g.stroke();
+  g.restore()}
+function drawDragon(x,y,s,face,t,happy){ // the family bearded dragon in a tiny Santa hat
+  g.save();g.translate(x,y);g.scale(face*s,s);const lw=Math.max(.8,s*.03)/s,ink=INK,sand='#dca55c',dk='#9e6129',belly='#f0d394';
+  g.lineJoin='round';g.lineCap='round';const P=(pts)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)g.lineTo(pts[k][0],pts[k][1])};
+  const leg=(a,b,c,col,toes)=>{g.strokeStyle=ink;g.lineWidth=.085+lw*2;g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(b[0],b[1],c[0],c[1]);g.stroke();g.strokeStyle=col;g.lineWidth=.085;g.stroke();
+    g.lineWidth=.025;g.strokeStyle=col;for(let k=0;k<toes;k++){g.beginPath();g.moveTo(c[0],c[1]);g.lineTo(c[0]+(-.04+k*.04),c[1]+.025);g.stroke()}};
+  g.fillStyle='rgba(60,50,40,.22)';g.beginPath();g.ellipse(-.1,0,.6,.045,0,0,6.283);g.fill();
+  const sway=Math.sin(t*1.3)*.03,bob=(t%5<.6)?Math.abs(Math.sin(t*14))*-.04:0,pf=happy>0?Math.min(1,happy*2.5,(2.2-happy)*4):0;
+  leg([.1,-.1],[.16,-.04],[.14,-.005],'#b98243',3);leg([-.2,-.08],[-.14,-.03],[-.12,-.005],'#b98243',3);
+  // body and tail
+  const gr=g.createLinearGradient(0,-.32,0,-.03);gr.addColorStop(0,'#eebd78');gr.addColorStop(.6,sand);gr.addColorStop(1,belly);g.fillStyle=gr;g.strokeStyle=ink;g.lineWidth=lw;
+  g.beginPath();g.moveTo(-.8,-.02+sway);g.quadraticCurveTo(-.45,-.1,-.24,-.2);g.bezierCurveTo(-.08,-.3,.16,-.3,.28,-.21);g.lineTo(.28,-.07);g.bezierCurveTo(.12,-.02,-.12,-.02,-.26,-.06);g.quadraticCurveTo(-.5,-.04,-.8,-.02+sway);g.closePath();g.fill();g.stroke();
+  g.strokeStyle=dk;g.lineWidth=.045;for(let k=0;k<4;k++){const tx=-.36-k*.11;g.beginPath();g.moveTo(tx,-.13+k*.022);g.lineTo(tx-.02,-.05+k*.008);g.stroke()}
+  g.fillStyle='#f6d89c';for(let k=0;k<4;k++){const cx=-.14+k*.11,cy=-.25+Math.abs(k-1.5)*.012;P([[cx-.045,cy+.03],[cx,cy-.02],[cx+.045,cy+.03],[cx,cy+.01]]);g.closePath();g.fill()}
+  g.fillStyle='#e8b56b';g.strokeStyle=ink;g.lineWidth=lw*.8;for(let k=0;k<6;k++){const cx=-.2+k*.085;P([[cx-.03,-.075],[cx,-.035],[cx+.03,-.075]]);g.fill();g.stroke()}
+  // near legs (front one waves when you find him)
+  leg([-.14,-.08],[-.24,-.04],[-.22,-.005],sand,4);
+  if(happy>0){const w=Math.sin(t*9)*.25;leg([.18,-.12],[.3,-.2],[.27+w*.2,-.36],sand,4)}else leg([.18,-.12],[.27,-.06],[.25,-.005],sand,4);
+  // head
+  g.save();g.translate(0,bob);
+  g.fillStyle=pf>0?'#3a2418':'#c99050';g.strokeStyle=ink;g.lineWidth=lw;g.beginPath();g.moveTo(.27,-.11);
+  for(let k=0;k<6;k++){const bx=.29+k*.045;g.lineTo(bx+.012,-.05+pf*-.0+.0-(k%2)*.012+pf*.04);g.lineTo(bx+.03,-.1)}g.lineTo(.55,-.12);g.closePath();g.fill();g.stroke();
+  const hg=g.createLinearGradient(0,-.38,0,-.1);hg.addColorStop(0,'#f0c27f');hg.addColorStop(1,sand);g.fillStyle=hg;
+  g.beginPath();g.moveTo(.24,-.29);g.quadraticCurveTo(.4,-.4,.58,-.25);g.lineTo(.63,-.2);g.quadraticCurveTo(.62,-.13,.54,-.12);g.lineTo(.27,-.1);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#f2cd8a';for(let k=0;k<3;k++){const cx=.3+k*.06;P([[cx-.02,-.33+k*.01],[cx,-.38+k*.012],[cx+.02,-.33+k*.012]]);g.closePath();g.fill();g.stroke()}
+  g.strokeStyle=ink;g.lineWidth=lw;g.beginPath();g.moveTo(.62,-.17);g.quadraticCurveTo(.5,-.15,.38,-.17);g.stroke();
+  g.fillStyle='#4a2e18';g.beginPath();g.arc(.59,-.225,.008,0,6.283);g.fill();
+  const blink=(t%4.3)<.12;g.fillStyle='#7a4a20';g.beginPath();g.ellipse(.45,-.25,.045,.038,0,0,6.283);g.fill();
+  if(blink){g.strokeStyle=ink;g.lineWidth=lw*1.4;g.beginPath();g.moveTo(.41,-.25);g.lineTo(.49,-.25);g.stroke()}
+  else{g.fillStyle='#e0a83a';g.beginPath();g.arc(.452,-.25,.03,0,6.283);g.fill();g.fillStyle='#120a04';g.beginPath();g.arc(.455,-.25,.018,0,6.283);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(.445,-.26,.008,0,6.283);g.fill()}
+  if(happy>0&&(t*3)%1<.3){g.strokeStyle='#e0546a';g.lineWidth=.03;g.beginPath();g.moveTo(.62,-.16);g.lineTo(.7,-.15);g.stroke()}
+  // tiny Santa hat
+  g.save();g.translate(.4,-.36);g.rotate(-.2);g.fillStyle='#c0352f';g.strokeStyle=ink;g.lineWidth=lw;
+  g.beginPath();g.moveTo(-.08,0);g.quadraticCurveTo(-.02,-.17,.13,-.15+Math.sin(t*2)*.01);g.quadraticCurveTo(.05,-.08,.08,0);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#fff';g.beginPath();g.arc(.135,-.15,.03,0,6.283);g.fill();g.stroke();g.beginPath();g.ellipse(0,0,.1,.03,0,0,6.283);g.fill();g.stroke();g.restore();
+  g.restore();g.restore()}
+function starPath(x,y,r){g.fillStyle='#ffd76a';g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();for(let i=0;i<10;i++){const a=i/10*6.283-1.57,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath();g.fill();g.stroke()}
+function along(path,t){const n=path.length-1;const f=clamp(t,0,1)*n,i=Math.min(n-1,f|0),k=f-i;return[lerp(path[i][0],path[i+1][0],k),lerp(path[i][1],path[i+1][1],k)]}
+function softDot(px,py,r,col,a){const gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2)}
+function snowBlob(px,py,r){const cs=[[0,0,1],[-.7,.2,.7],[.7,.25,.65],[-.3,-.35,.6]];g.strokeStyle='rgba(42,29,20,.55)';g.lineWidth=Math.max(1,r*.05);cs.forEach(([x,y,k])=>{g.beginPath();g.arc(px+x*r,py+y*r,k*r,0,6.283);g.stroke()});g.fillStyle='#f4f8fd';cs.forEach(([x,y,k])=>{g.beginPath();g.arc(px+x*r,py+y*r,k*r,0,6.283);g.fill()});g.fillStyle='rgba(185,205,232,.45)';g.beginPath();g.ellipse(px,py+r*.75,r*1.2,r*.3,0,0,6.283);g.fill()}
+function walkerPos(w){return along(ROAD,w.t)}
+function walkerSize(y){return 15+(y-.65)*80}
+// a fresh painted-style top hat that sits exactly on the snowman's painted one
+function drawTopHat(px,py,sc,rot,squash){g.save();g.translate(px,py);g.rotate(rot);g.scale(1+squash*.15,1-squash*.2);g.lineWidth=Math.max(1,sc*.9);g.strokeStyle=INK;
+  g.fillStyle='#1d1f27';g.beginPath();g.roundRect(-7.2*sc,-14.6*sc,14.4*sc,11.6*sc,1.5*sc);g.fill();g.stroke();
+  g.fillStyle='#d8432f';g.fillRect(-7.2*sc,-6.6*sc,14.4*sc,2.8*sc);
+  g.fillStyle='#1d1f27';g.beginPath();g.ellipse(0,-2.2*sc,10.3*sc,2.4*sc,0,0,6.283);g.fill();g.stroke();
+  g.fillStyle='rgba(255,255,255,.18)';g.fillRect(-5.6*sc,-13.4*sc,2*sc,6*sc);g.restore()}
+
+/* ---------- near snow (big soft flakes in front) ---------- */
+let flakesFar=[],flakesNear=[];
+function makeSnow(){flakesFar=Array.from({length:Math.round(vw*vh/6500)},()=>({x:Math.random()*vw,y:Math.random()*vh,r:.5+Math.random()*1.4,p:Math.random()*6.3}));
+  flakesNear=Array.from({length:Math.round(vw*vh/55000)},()=>({x:Math.random()*vw,y:Math.random()*vh,r:2.6+Math.random()*3.4,p:Math.random()*6.3}))}
+resize();addEventListener('resize',resize);
+
+/* ---------- taps on the painting ---------- */
+function near(a,b,rx,ry){return Math.abs(a[0]-b.x)<rx&&Math.abs(a[1]-b.y)<ry}
+function tapScene(sx,sy){audio();{const m=HIDES.tap(sx,sy);if(m){if(m.trim()){sparkle();say(m)}return}}
+  if(window.DOGSCENE&&!zoomed&&DOGSCENE.hit(sx,sy))return;
+  if(window.ROOFSCENE&&!zoomed&&ROOFSCENE.hit(sx,sy))return; // the shoveller under the snowy eave // the labradoodle and her owner in the square
+  const W=toImage(sx,sy);if(W[0]<S1+O*.5){tapForest(W[0],W[1]);return}if(W[0]>2*S1+O*.5){tapPole(W[0]-2*S1,W[1]);return}const p=[W[0]-S1,W[1]];
+  // dog and walkers first (they move)
+  if(window.SNOWPATCH&&SNOWPATCH.tap(p[0]*2752,p[1]*1536))return; // the snowman comes alive
+  if(near(p,{x:KID.x,y:KID.y-.02},.018,.035)&&!snowball){kidT=0;throwSnowball();return}
+  {let best=null,bd=1e9;const h=toScreen(0,0)[2]*vw/1000*21;for(const s of skaters){const d=Math.hypot(sx-s.px,sy-(s.py-h*.5));if(d<h*.9&&d<bd){bd=d;best=s}}
+   if(best){if(best.state==='glide'){best.state='wobble';best.st=0;slip();say('Whoops!')}return}}
+  if(near(p,CAROL,.03,.045)&&!singing){singing=6.2;highNote=0;carol();return}
+  if(near(p,TREE,.045,.13)){treeMode=(treeMode+1)%3;treeFlash=1;chime();say(['The lights twinkle.','The lights race up the tree.','Everything glows gold.'][treeMode]);return}
+  for(const c of CHIMNEYS)if(near(p,{x:c[0],y:c[1]+.02},.018,.04)){if(!heartPuff){heartPuff={c,t:0};sparkle();say('A puff of love from the chimney.')}return}
+  if(p[1]<.25&&TODAY>=24&&window.SANTAPATCH&&SANTAPATCH.t<0){santaFollow=true;SANTAPATCH.go();santaWait=45;return}
+  if(p[1]<.25){shoot={x:p[0],y:p[1],t:0};sparkle();say('Make a wish!')}}
+/* forest (k=0) and North Pole (k=2) */
+const FOREST={chim:[[.8073,.3012]],fire:[.83,.538],owl:[.3109,.215],owlEye:[.3109,.1786],windows:[[.745,.448],[.8,.448],[.832,.448],[.86,.452]]};
+const POLE={chim:[[.302,.318],[.447,.335],[.16,.488],[.682,.51],[.81,.547],[.111,.242]],train:[.3775,.812],
+  windows:[[.35,.582],[.39,.59],[.26,.582],[.43,.59],[.15,.655],[.63,.64],[.74,.69]],lamps:[[.2565,.64],[.5715,.524],[.7,.695],[.7,.82]]};
+const smoke2=[];FOREST.chim.forEach((c,i)=>{for(let k=0;k<6;k++)smoke2.push({c,k:0,t:k/6})});POLE.chim.forEach((c,i)=>{for(let k=0;k<5;k++)smoke2.push({c,k:2,t:(k/5+i*.21)%1})});
+const steam=[];for(let k=0;k<9;k++)steam.push({t:k/9});let trainBlast=0,owlBlink=0,fireBurst=0;const sparks=[];
+function tapForest(x,y){const px=x*2752,py=y*1536;if(window.OWLPATCH&&OWLPATCH.tap(px,py))return;if(window.FOXPATCH&&FOXPATCH.tap(px,py))return;const d14=elfDay()===14,deerHold=d14&&px>790&&px<1060&&py>820&&py<1150,skateHold=d14&&px>1762&&px<1890&&py>1178&&py<1285; // Dec 14: the elf rides the deer and the dragon hides in a skate, so those two stay put
+  if(!deerHold&&window.DEERPATCH&&DEERPATCH.tap(px,py))return;if(window.MATTIAPATCH&&MATTIAPATCH.tap(px,py))return;if(!skateHold&&window.SLEDPATCH&&SLEDPATCH.tap(px,py))return;if(window.FIREPATCH&&FIREPATCH.tap(px,py)){crackle();say('The campfire crackles and sparks fly.');return}
+
+  if(y<.25){shoot={x:x-S1,y,t:0};sparkle();say('Make a wish!')}}
+function tapPole(x,y){if(window.REINDEER&&REINDEER.tap(x,y))return;const tr=window.TRAIN&&TRAIN.tap(x,y);if(tr){if(tr==='depart')say('Toot toot! All aboard the North Pole Express.');return}
+  if(y<.25){shoot={x:x+S1,y,t:0};sparkle();say('Make a wish!')}}
+function throwSnowball(){const w=walkers[0];snowball={t:0,from:[KID.x+.004,KID.y-.03],w};pat()}
+
+/* ---------- door visit ---------- */
+const doorway=document.getElementById('doorway'),leaf=document.getElementById('leaf');let current=null;
+function flyTo(x,y,n){current=n;home={...cam};zoomed=true;document.body.classList.add('zoomed');
+  tween={from:{...cam},to:clampCam({cx:x,cy:y-.01,z:3}),t:0,dur:1.7,push:1};
+  document.getElementById('leafNum').textContent=n;document.getElementById('cEyebrow').textContent='December '+n;const G=window.GAMES&&GAMES[n],TR=window.TREATS&&TREATS[n];document.getElementById('cTitle').textContent=G?G.title:'';document.getElementById('cTreat').textContent=TR?`Plus today’s treat: ${TR.title} (${TR.kind.toLowerCase()})`:'';
+  setTimeout(()=>{doorway.hidden=false;doorway.classList.remove('opened','show');requestAnimationFrame(()=>requestAnimationFrame(()=>doorway.classList.add('show')));leaf.focus({preventScroll:true})},reduce?50:1600)}
+function openDoor(){if(doorway.classList.contains('opened'))return;creak();const n=current;const film=window.CHAPTERS&&CHAPTERS.showCard&&!CHAPTERS.seen(n);
+  doorway.classList.toggle('film',!!film);doorway.classList.add('opened');setTimeout(chime,700);OPENED.add(n);store.set(OKEY,[...OPENED].join(','));
+  const focusPlay=()=>document.getElementById('play').focus({preventScroll:true});
+  if(!film){setTimeout(focusPlay,900);return}
+  /* the chapter's title film pours out of the open doorway, then shrinks back into it and the three buttons appear */
+  const inside=doorway.querySelector('.inside');
+  setTimeout(()=>{if(current!==n||doorway.hidden||!doorway.classList.contains('opened')){doorway.classList.remove('film');return}
+    const ok=CHAPTERS.showCard(n,{from:()=>inside.getBoundingClientRect(),onDone:()=>{doorway.classList.remove('film');setTimeout(focusPlay,600)}});
+    if(!ok){doorway.classList.remove('film');focusPlay()}},900)}
+const dElf=document.getElementById('doorElf');dElf.addEventListener('click',e=>{e.stopPropagation();sparkle();say(HIDES.foundDoor())});
+(function doorElfLoop(t){const show=!doorway.hidden&&doorway.classList.contains('opened')&&current===elfDay()&&HIDES.inDoor(current);dElf.hidden=!show;
+  if(show){const c=dElf.getContext('2d');c.clearRect(0,0,240,240);HIDES.drawDoor(c,t/1000)}requestAnimationFrame(doorElfLoop)})(0);
+document.getElementById('elfHint').onclick=()=>{audio();say('Elf hint: '+HIDES.hint('elf'))};document.getElementById('dragonHint').onclick=()=>{audio();say('Dragon hint: '+HIDES.hint('dragon'))};
+function markPlayed(n){OPENED.add(n);store.set(OKEY,[...OPENED].join(','))}
+function launch(mode){doorway.classList.remove('show');setTimeout(()=>{doorway.hidden=true;doorway.classList.remove('opened')},400);DOORS.open(current,mode,()=>back(true))}
+leaf.addEventListener('click',openDoor);leaf.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDoor()}});
+function back(fromGame){paintSpots();doorway.classList.remove('show');setTimeout(()=>{doorway.hidden=true;doorway.classList.remove('opened')},400);
+  tween={from:{...cam},to:{...home},t:0,dur:1.4,push:-1};setTimeout(()=>{zoomed=false;document.body.classList.remove('zoomed')},700);spotEls[current]&&spotEls[current].focus({preventScroll:true})}
+document.getElementById('back').onclick=()=>back();document.getElementById('play').onclick=()=>launch('game');document.getElementById('treatBtn').onclick=()=>launch('treat');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&zoomed&&!(window.DOORS&&DOORS.open_))back()});
+
+/* ---------- sound ---------- */
+let ac;function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}return ac}
+function tone(f,t,d,v=.1,type='sine'){const a=audio();if(!a)return;const o=a.createOscillator(),gn=a.createGain();o.type=type;o.frequency.value=f;const s=a.currentTime+t;
+  gn.gain.setValueAtTime(0,s);gn.gain.linearRampToValueAtTime(v,s+.01);gn.gain.exponentialRampToValueAtTime(.0008,s+d);o.connect(gn).connect(a.destination);o.start(s);o.stop(s+d+.05)}
+const chime=()=>[784,988,1175,1568].forEach((f,i)=>tone(f,i*.1,1.4,.08));
+const sparkle=()=>[1319,1568,2093,2637].forEach((f,i)=>tone(f,i*.07,.8,.05));
+const twirl=()=>[660,784,988,1319].forEach((f,i)=>tone(f,i*.06,.4,.06,'triangle'));
+const boing=()=>{const a=audio();if(!a)return;const o=a.createOscillator(),gn=a.createGain(),t=a.currentTime;o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(660,t+.15);o.frequency.exponentialRampToValueAtTime(330,t+.35);gn.gain.setValueAtTime(.12,t);gn.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+.45)};
+const creak=()=>{const a=audio();if(!a)return;const o=a.createOscillator(),f=a.createBiquadFilter(),gn=a.createGain(),t=a.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(140,t+.5);o.frequency.linearRampToValueAtTime(70,t+1.1);
+  f.type='bandpass';f.frequency.value=900;f.Q.value=6;gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.05,t+.1);gn.gain.linearRampToValueAtTime(0,t+1.2);o.connect(f).connect(gn).connect(a.destination);o.start(t);o.stop(t+1.3)};
+const noise=(d,f,v,q=1)=>{const a=audio();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,2);
+  const src=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain();src.buffer=b;fl.type='lowpass';fl.frequency.value=f;fl.Q.value=q;gn.gain.value=v;src.connect(fl).connect(gn).connect(a.destination);src.start()};
+const hoot=()=>{[0,.45].forEach(t=>{const a=audio();if(!a)return;const o=a.createOscillator(),gn=a.createGain(),s=a.currentTime+t;o.frequency.setValueAtTime(420,s);o.frequency.linearRampToValueAtTime(360,s+.35);gn.gain.setValueAtTime(0,s);gn.gain.linearRampToValueAtTime(.09,s+.06);gn.gain.exponentialRampToValueAtTime(.001,s+.4);o.connect(gn).connect(a.destination);o.start(s);o.stop(s+.45)})};
+const crackle=()=>{for(let i=0;i<8;i++)setTimeout(()=>noise(.05,3000,.25),i*70+Math.random()*60)};
+const whistle=()=>{[0,.55].forEach(t=>{tone(740,t,.45,.06,'square');tone(932,t,.45,.04,'square')})};
+const pomf=()=>noise(.35,500,.5);const splat=()=>{noise(.25,1400,.5);tone(180,0,.15,.06)};const whoosh=()=>noise(.9,900,.25,2);const pat=()=>noise(.08,800,.3);
+const slip=()=>{const a=audio();if(!a)return;const o=a.createOscillator(),gn=a.createGain(),t=a.currentTime;o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(200,t+.6);gn.gain.setValueAtTime(.07,t);gn.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+.7)};
+const woof=()=>[0,.28].forEach(t=>{const a=audio();if(!a)return;const o=a.createOscillator(),f=a.createBiquadFilter(),gn=a.createGain(),s=a.currentTime+t;o.type='sawtooth';o.frequency.setValueAtTime(320,s);o.frequency.exponentialRampToValueAtTime(140,s+.14);f.type='lowpass';f.frequency.value=900;gn.gain.setValueAtTime(.12,s);gn.gain.exponentialRampToValueAtTime(.001,s+.18);o.connect(f).connect(gn).connect(a.destination);o.start(s);o.stop(s+.2)});
+const carol=()=>{const N={C:262,D:294,E:330,F:349,G:392,B:247};const seq=[['G',3],['F',1],['E',2],['D',2],['C',2],['D',2],['E',2],['C',2],['D',1],['E',1],['F',1],['D',1],['E',3],['D',1],['C',2],['B',2],['C',4]];
+  let t=0;seq.forEach(([n,d])=>{tone(N[n]*2,t,d*.3,.07,'triangle');tone(N[n],t,d*.3,.04);t+=d*.22});say('The carollers sing “Deck the Halls”.')};
+const toast=document.getElementById('toast');let tt;function say(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),Math.max(2400,m.length*65))}
+
+/* ---------- frame loop ---------- */
+setTod('auto');let last=performance.now(),T=0;
+// #focus=snowman: a close-up that replays one animation, used for preview links
+{const fm=location.hash.match(/focus=(\w+)/);if(fm&&fm[1]==='snowman'){const go=()=>{if(!ready||!window.SNOWPATCH)return setTimeout(go,300);Object.assign(cam,{cx:S1+760/2752,cy:1270/1536,z:Math.max(3,vw<700?3.6:4)});clampCam(cam);home={...cam};
+  SNOWPATCH.S.next=1e9;setTimeout(()=>SNOWPATCH.start(),1500);setInterval(()=>SNOWPATCH.start(),9000)};go()}}
+let perfAvg=1/30,perfT=0;
+let introBlend=false,warmed=false;
+let covered=0;
+function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
+  {const g=!!(window.DOORS&&DOORS.open_),c=document.body.classList.contains('chapOn');document.body.classList.toggle('gameOn',g);
+   if((g||c)&&covered>1){last=now;requestAnimationFrame(frame);return}covered=(g||c)?covered+1:0} // a game or title film covers the village: stop drawing it (two frames to settle)
+  if(introOn&&!introBlend&&(warmed||!ready)){last=now;requestAnimationFrame(frame);return}if(ready)warmed=true; // one warm-up frame so the first visible one doesn't stall // the intro covers the village until its tree starts to dissolve: don't draw underneath it // about 30 fps: smooth for a painting, and half the work for the computer
+  const raw=(now-last)/1000;const dt=Math.min(.05,raw);last=now;T+=dt;
+  if(!document.hidden&&raw<.5){perfAvg+=(raw-perfAvg)*.05;perfT+=raw;if(perfT>2.5){perfT=0; // slower than ~22 fps for a while: draw the painting at a lower resolution
+    if(perfAvg>1/22&&QA>.55){QA*=.8;resize()}}}
+  if(todT<1&&to){todT=Math.min(1,todT+dt/1.5);const k=ease(todT);for(const key in to){if(key==='tint')cur.tint=to.tint.map((v,i)=>lerp(from.tint[i],v,k));else cur[key]=lerp(from[key],to[key],k)}}
+  // camera + parallax: gentle idle drift so the depth is visible even without a mouse
+  push=0;
+  updatePan(dt);
+  if(tween){tween.t=Math.min(1,tween.t+dt/tween.dur);const k=ease(tween.t);cam.cx=lerp(tween.from.cx,tween.to.cx,k);cam.cy=lerp(tween.from.cy,tween.to.cy,k);cam.z=lerp(tween.from.z,tween.to.z,k);
+    push=Math.sin(k*Math.PI)*.05*tween.push;if(tween.t>=1)tween=null}
+  if(introOn){offT.x=offT.y=off.x=off.y=0}
+  else if(!hoverOn&&!zoomed&&!reduce){offT.x=Math.sin(T*.25)*.022;offT.y=Math.sin(T*.18)*.008}
+  if(zoomed&&!tween){offT.x=Math.sin(T*.3)*.004;offT.y=0}
+  off.x+=(offT.x-off.x)*Math.min(1,dt*3);off.y+=(offT.y-off.y)*Math.min(1,dt*3);
+  if(ready){updatePatches(dt);updateSnowman(dt);updateSanta(dt);const v=vis();gl.uniform2f(U.ctr,cam.cx,cam.cy);gl.uniform2f(U.vis,v[0],v[1]);gl.uniform2f(U.off,off.x,off.y+push);
+    gl.uniform4f(U.tint,...cur.tint);gl.uniform1f(U.bright,cur.bright);gl.uniform1f(U.sat,cur.sat);gl.uniform1f(U.lift,cur.lift);gl.uniform1f(U.glowKeep,cur.keep);gl.uniform1f(U.hatHide,0);gl.uniform1f(U.glowAmt,cur.glow);gl.uniform1f(U.pw,cur.pw);gl.uniform1f(U.pmix,cur.pmix);gl.uniform3f(U.ptint,cur.pr,cur.pg,cur.pb);gl.uniform1f(U.skyAmt,cur.sky);gl.uniform3f(U.skyTop,cur.t0,cur.t1,cur.t2);gl.uniform3f(U.skyBot,cur.b0,cur.b1,cur.b2);gl.uniform1f(U.time,T);gl.uniform4f(U.hatBox,.2625,.7835,.2905,.8118);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  const sc=toScreen(0,0)[2]*vw/1000; // px per 0.001 image width
+  g.clearRect(0,0,vw,vh);
+  // stars twinkle and shooting stars
+  if(cur.stars>.05){g.globalCompositeOperation='lighter';for(let i=0;i<30;i++){const x=(i*.137)%1,y=(i*.071)%.2+.01;const [px,py]=toScreen(x,y);const a=(.5+.5*Math.sin(T*2+i*1.3))*cur.stars;
+    g.fillStyle=`rgba(255,250,225,${a*.9})`;g.beginPath();g.arc(px,py,1+sc*.0015*900*(i%3?.5:.9),0,6.283);g.fill()}g.globalCompositeOperation='source-over'}
+  shootWait-=dt;if(!shoot&&shootWait<0&&cur.stars>.3){shoot={x:.2+Math.random()*.6,y:.03+Math.random()*.1,t:0};shootWait=9+Math.random()*10}
+  if(shoot){shoot.t+=dt*1.2;const [px,py]=toScreen(shoot.x+shoot.t*.12,shoot.y+shoot.t*.05);const [qx,qy]=toScreen(shoot.x+shoot.t*.12-.04,shoot.y+shoot.t*.05-.016);
+    const gr=g.createLinearGradient(px,py,qx,qy);gr.addColorStop(0,`rgba(255,250,220,${1-shoot.t})`);gr.addColorStop(1,'rgba(255,250,220,0)');g.strokeStyle=gr;g.lineWidth=2.5;g.beginPath();g.moveTo(px,py);g.lineTo(qx,qy);g.stroke();if(shoot.t>1)shoot=null}
+  // birds by day
+  if(cur.birds>.1){birdT+=dt*.035;if(birdT>1.3)birdT=-.2;g.strokeStyle=`rgba(40,40,55,${cur.birds*.85})`;g.lineWidth=1.6;
+    birds.forEach(b=>{const [px,py]=toScreen(birdT+b.ox,.12+b.oy+Math.sin(T+b.ph)*.004);const w=sc*7,f=Math.sin(T*8+b.ph)*w*.5;g.beginPath();g.moveTo(px-w,py-f);g.quadraticCurveTo(px-w*.4,py-w*.3,px,py);g.quadraticCurveTo(px+w*.4,py-w*.3,px+w,py-f);g.stroke()})}
+  // warm glows: windows, lamps, tree
+  g.globalCompositeOperation='lighter';
+  // window and lamp glow now comes from the painting itself (glow.png in the shader)
+  treeFlash=Math.max(0,treeFlash-dt);
+  twinkles.forEach((tw,i)=>{const [px,py]=toScreen(tw.x,tw.y);let b;if(treeMode===0)b=.5+.5*Math.sin(T*2.4+tw.ph);else if(treeMode===1)b=(((i/40)-T*.8)%1+1)%1>.75?1:.2;else b=.95;
+    const r=sc*(5+treeFlash*4)*(.6+b*.6);const col=treeMode===2?'#ffd27a':tw.c;const gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=Math.max(.35,cur.glow)*b;g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2)});
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  // chimney smoke (+ the heart puff)
+  santaHush+=((window.SANTAPATCH&&SANTAPATCH.t>=0?0:1)-santaHush)*Math.min(1,dt*2); // the two chimneys under Santa's hover stop smoking while he visits
+  smoke.forEach(s=>{s.t+=dt*.11;if(s.t>1)s.t-=1;const hush=s.c===CHIMNEYS[2]||s.c===CHIMNEYS[3]?santaHush:1;if(hush<.02)return;const [px,py]=toScreen(s.c[0]+s.t*.018+Math.sin(T+s.t*4)*.002,s.c[1]-s.t*.09);softDot(px,py,sc*(4+s.t*16),'rgba(232,238,248,A)',Math.sin(s.t*Math.PI)*.32*hush)});
+  if(heartPuff){heartPuff.t+=dt*.45;const k=heartPuff.t;const [cx,cy]=toScreen(heartPuff.c[0]+k*.01,heartPuff.c[1]-.02-k*.07);const R=sc*(6+k*10);
+    for(let i=0;i<26;i++){const a=i/26*6.283;const hx=16*Math.pow(Math.sin(a),3),hy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));softDot(cx+hx*R/16,cy+hy*R/16,sc*(3+k*3),'rgba(255,236,240,A)',Math.sin(Math.min(1,k)*Math.PI)*.8)}
+    if(k>1)heartPuff=null}
+  // forest + North Pole life
+  // the campfire is animated inside the painting now (firepatch.js)
+  smoke2.forEach(s2=>{s2.t+=dt*.11;if(s2.t>1)s2.t-=1;const [px,py]=toScreen(s2.c[0]+s2.t*.02+Math.sin(T+s2.t*4)*.002,s2.c[1]-s2.t*.1,s2.k);softDot(px,py,sc*(4+s2.t*17),'rgba(232,238,248,A)',Math.sin(s2.t*Math.PI)*.32)});
+  if(window.TRAIN){TRAIN.update(reduce?dt*.6:dt);TRAIN.draw(g,{toScreen,vw,vh,dpr,cur,T});}
+  if(window.REINDEER){REINDEER.update(dt);REINDEER.draw(g,{toScreen,vw,vh,dpr,cur,T});}
+  if(owlBlink>0){owlBlink=Math.max(0,owlBlink-dt*.9);const shut=(owlBlink>.75&&owlBlink<.88)||(owlBlink>.45&&owlBlink<.58);const wink=owlBlink<.35&&owlBlink>.05;
+    [[-.00496,0],[.00496,0]].forEach(([ex],i)=>{if(!shut&&!(wink&&i===1))return;const [px,py]=toScreen(FOREST.owlEye[0]+ex,FOREST.owlEye[1],0);g.fillStyle='#efe8dc';g.beginPath();g.ellipse(px,py,sc*3.3,sc*3.1,0,0,6.283);g.fill();g.strokeStyle='#2a2220';g.lineWidth=Math.max(1,sc*.7);g.beginPath();g.moveTo(px-sc*2.7,py-sc*.2);g.quadraticCurveTo(px,py+sc*1.6,px+sc*2.7,py-sc*.2);g.stroke()})}
+  const PA=1;g.filter=cur.people<.99?`brightness(${cur.people})`:'none';
+  // the labradoodle drags her owner across the square after a squirrel (dogscene.js)
+  if(window.DOGSCENE){const ts=(X,Y)=>toScreen(X/2752,Y/1536,1);const q=ts(1380,960);const seen=!zoomed&&q[0]>-40&&q[0]<vw+40&&q[1]>0&&q[1]<vh;DOGSCENE.update(dt,seen);
+    if(q[0]>-vw&&q[0]<vw*2)DOGSCENE.draw(g,{ts,dpr,glc,dt})}
+  // skaters (one can slip and land on their bottom)
+  skaters.forEach((s,i)=>{if(s.state==='glide')s.ph+=dt*s.sp;s.st+=dt;
+    if(s.state==='wobble'&&s.st>1){s.state='sit';s.st=0;pomf();for(let k=0;k<5;k++)burst.push({x:0,y:0,t:0,a:k/5*6.283,kind:'star',ref:s})}
+    if(s.state==='sit'&&s.st>1.8){s.state='glide';s.st=0}
+    const a=s.ph+(s.state==='wobble'?s.st*.25:0);const x=POND.x+Math.sin(a)*POND.rx*s.r,y=POND.y+(Math.sin(a)*Math.cos(a)*POND.ry+Math.sin(a)*POND.tilt)*s.r;const [px,py]=toScreen(x,y);s.face=Math.cos(a)>0?1:-1;s.px=px;s.py=py;
+    person(px,py,sc*21,s,s.state==='glide'?'skate':s.state,T*2.5+i)});
+  // the shoveller and the snow sliding off the roof (roofscene.js)
+  if(window.ROOFSCENE){const ts=(X,Y)=>toScreen(X/2752,Y/1536,1);const q=ts(1880,1250);const seen=!zoomed&&q[0]>-40&&q[0]<vw+40&&q[1]>0&&q[1]<vh;ROOFSCENE.update(dt,seen);
+    if(ROOFSCENE.S.mode==='gag'&&!roofSampled){roofSampled=true;try{const e=ts(1880,1100),c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.drawImage(glc,e[0]*gdpr-6,e[1]*gdpr-3,12,6,0,0,4,4);const d=x.getImageData(0,0,4,4).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}ROOFSCENE.setRoof([r/16,gg/16,b/16].map(Math.round))}catch(e){}}
+    if(ROOFSCENE.S.mode!=='gag')roofSampled=false;
+    if(q[0]>-vw&&q[0]<vw*2)ROOFSCENE.draw(g,{ts,dpr,glc,dt})}
+  // road walkers (one with a dog); the first can be hit by a snowball
+  walkers.forEach((w,i)=>{const pulling=w.dog&&w.dog.pull>0;if(w.react<=0){w.t+=dt*w.sp*w.dir*(pulling?5.5:1);if(w.t>1){w.t=1;w.dir=-1}if(w.t<0){w.t=0;w.dir=1}}else w.react-=dt;
+    const [x,y]=walkerPos(w);const [px,py]=toScreen(x,y);const s=sc*walkerSize(y);const nxt=along(ROAD,w.t+.01*w.dir);w.face=(nxt[0]-x)*1>=0?1:-1;if(Math.abs(nxt[0]-x)<1e-4)w.face=w.dir;
+    const jump=w.react>0?Math.max(0,Math.sin((1.4-w.react)*9))*s*.12:0;w.mouth=w.react>0;w.px=px;w.py=py-s*.6;
+    if(w.react>0&&w.react<1.2)w.face=-w.face;
+    if(pulling){w.mouth=true;const lean=Math.min(1,(3.4-w.dog.pull)*3,w.dog.pull*2);
+      if(Math.random()<dt*30)sprays.push({x,y,t:0,vx:-w.face*(.004+Math.random()*.004),vy:-.004-Math.random()*.004});
+      g.save();g.translate(px,py);g.rotate(-.42*lean*w.face);person(0,0,s,w,'stand',T*5+i);g.restore()}
+    else person(px,py-jump,s,w,w.react>0?'stand':'walk',T*5+i);
+    if(w.dog){const d=w.dog;if(d.pull>0)d.pull=Math.max(0,d.pull-dt);const dist=pulling?.85:.55;const dx=px+s*dist*w.face,ds=s*.62;drawDog(dx,py,ds,T,w.face,pulling);d.sx=dx;d.sy=py-ds*.35;d.r=Math.max(22,ds*.7);
+      const hx=px+(pulling?s*.32:s*.25)*w.face,hy=py-s*(pulling?.62:.45),cx2=dx+ds*.3*w.face,cy2=py-ds*.42;g.strokeStyle='rgba(42,29,20,.85)';g.lineWidth=Math.max(1,s*.025);g.beginPath();g.moveTo(hx,hy);
+      if(pulling)g.lineTo(cx2,cy2);else g.quadraticCurveTo((hx+cx2)/2,Math.max(hy,cy2)+s*.12,cx2,cy2);g.stroke()}});
+  for(let k=sprays.length-1;k>=0;k--){const q=sprays[k];q.t+=dt*1.6;q.x+=q.vx*dt*8;q.y+=q.vy*dt*8;q.vy+=dt*.03;if(q.t>1){sprays.splice(k,1);continue}const [qx,qy]=toScreen(q.x,q.y);softDot(qx,qy,sc*(2+q.t*4),'rgba(255,255,255,A)',(1-q.t)*.9)}
+  // the elf and the bearded dragon, each hiding somewhere new every day (hides.js; after the train, so the train-riding days sit on it)
+  if(window.HIDES)HIDES.frame(g,toScreen,sc,T,dt);
+  // the kid by the snowman and the snowball
+  kidT+=dt;const [kx,ky]=toScreen(KID.x,KID.y);const KD={coat:'#c8553d',hat:'#2b4a6e',hair:'#8a5a2b',face:1};
+  person(kx,ky,sc*17,KD,snowball&&snowball.t<.25?'throw':'stand',snowball?snowball.t*4:0);
+  if(!snowball){g.fillStyle='#f6f9fd';g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.arc(kx+sc*4,ky-sc*8+Math.abs(Math.sin(kidT*3))*-sc*1,sc*1.8,0,6.283);g.fill();g.stroke()}
+  if(snowball){snowball.t+=dt/.9;const k=clamp(snowball.t,0,1);const tw=snowball.w;const [tx,ty]=walkerPos(tw);const s=walkerSize(ty);
+    const [ax,ay]=toScreen(...snowball.from);const bx=tw.px,by=tw.py;const px=lerp(ax,bx,k),py=lerp(ay,by,k)-Math.sin(k*Math.PI)*sc*40;
+    if(k<1){g.fillStyle='#f6f9fd';g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.arc(px,py,sc*2.2,0,6.283);g.fill();g.stroke()}
+    else if(!snowball.hit){snowball.hit=1;splat();tw.react=1.6;for(let i=0;i<9;i++)burst.push({x:bx,y:by,t:0,a:i/9*6.283,kind:'puff'});say('Splat! Got him.')}
+    if(snowball.t>2.2)snowball=null}
+  // carollers (the tall one's hat pops on the high note)
+  singing=Math.max(0,singing-dt);if(singing>0&&singing<1.2&&!highNote){highNote=1;tone(1047,0,1,.07,'triangle');tone(1568,0,1,.04)}
+  singers.forEach(([c,h,hair],i)=>{const [px,py]=toScreen(CAROL.x+(i-1.5)*.0075,CAROL.y+(i%2)*.004);const bob=Math.abs(Math.sin(T*(singing?6:2)+i))*sc*(singing?2.5:.8);
+    const p={coat:c,hat:h,hair,face:1,hatPop:(i===2&&highNote&&singing>0)?clamp(1-singing/1.2,0,1):0,mouth:singing>0};person(px,py-bob,sc*(i===2?19:17),p,'sing',T)});
+  if(singing){g.fillStyle='#fff3c4';g.font=`${Math.round(sc*13)}px Georgia, serif`;for(let i=0;i<5;i++){const ph=(T*.6+i/5)%1;const [px,py]=toScreen(CAROL.x+(i-2)*.008+Math.sin(ph*6+i)*.004,CAROL.y-.035-ph*.06);g.globalAlpha=Math.sin(ph*Math.PI)*PA;g.fillText(i%2?'♪':'♫',px,py)}}
+  g.globalAlpha=1;g.filter='none';
+  // bursts: stars over a fallen skater, snow puffs
+  for(let i=burst.length-1;i>=0;i--){const b=burst[i];b.t+=dt;
+    if(b.kind==='star'){const s=b.ref;const a=b.a+b.t*4;const px=s.px+Math.cos(a)*sc*7,py=s.py-sc*20+Math.sin(a)*sc*2.5;g.globalAlpha=Math.max(0,1-b.t/1.8);starPath(px,py,sc*2.6);if(b.t>1.8)burst.splice(i,1)}
+    else if(b.kind==='flick'){const px=b.x+Math.cos(b.a)*sc*14*b.t*2,py=b.y-Math.sin(-b.a)*sc*10*b.t*2+b.t*b.t*sc*60;g.fillStyle='#f6f9fd';g.globalAlpha=1-b.t*1.5;g.beginPath();g.arc(px,py,sc*1.6,0,6.283);g.fill();if(b.t>.6)burst.splice(i,1)}
+    else{const px=b.x+Math.cos(b.a)*sc*14*b.t,py=b.y+Math.sin(b.a)*sc*9*b.t;softDot(px,py,sc*(4+b.t*6),'rgba(250,252,255,A)',Math.max(0,.9-b.t*1.3));if(b.t>.8)burst.splice(i,1)}}
+  g.globalAlpha=1;
+  // far snow in front of the painting
+  g.fillStyle='#fff';flakesFar.forEach(f=>{f.y+=(14+f.r*16)*dt;f.p+=dt;f.x+=Math.sin(f.p)*f.r*.25-off.x*f.r*2;if(f.y>vh+4){f.y=-4;f.x=Math.random()*vw}if(f.x<-5)f.x=vw+5;if(f.x>vw+5)f.x=-5;g.globalAlpha=.35+f.r*.35;g.beginPath();g.arc(f.x,f.y,f.r,0,6.283);g.fill()});
+  g.globalAlpha=1;
+  sg.clearRect(0,0,vw,vh);sg.fillStyle='#fff';flakesNear.forEach(f=>{f.y+=(22+f.r*9)*dt*(zoomed?1.6:1);f.p+=dt*.7;f.x+=Math.sin(f.p)*f.r*.35-off.x*f.r*6;if(f.y>vh+10){f.y=-10;f.x=Math.random()*vw}if(f.x<-10)f.x=vw+10;if(f.x>vw+10)f.x=-10;sg.globalAlpha=.55;sg.beginPath();sg.arc(f.x,f.y,f.r,0,6.283);sg.fill()});
+  // tags follow the 3D camera
+  for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);b.style.transform=`translate(${px}px,${py}px)`}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- the intro: its ASCII tree dissolves into the painted tree in the square, then the camera pulls back ---------- */
+const PAINTED_TREE={u:.508,tip:.36,base:.6255}; // in village.jpg: top of the branches under the star, bottom of the lowest branches
+function lineUpWithIntro(r){const bv=baseVis();const v1=(PAINTED_TREE.base-PAINTED_TREE.tip)/((r.baseY-r.tipY)/vh);const z=bv[1]*.94/v1,v0=bv[0]*.94/z;
+  tween=null;cam.z=z;cam.cy=PAINTED_TREE.tip-(r.tipY/vh-.5)*v1;cam.cx=S1+PAINTED_TREE.u-(r.cx/vw-.5)*v0;
+  cur={...TOD.night,tint:[...TOD.night.tint]};to=null;todT=1}  // start at night, like the intro
+addEventListener('message',e=>{const d=e.data||{},fr=document.getElementById('introFrame');if(!fr||e.source!==fr.contentWindow)return;
+  if(d.type==='advent-intro-blend'){introBlend=true;lineUpWithIntro(d.rect);const go=()=>ready?fr.contentWindow.postMessage({type:'advent-village-ready'},'*'):setTimeout(go,100);go()}
+  if(d.type==='advent-intro-gone'){fr.remove();introOn=false;treeFlash=1;
+    tween={from:{...cam},to:{...home},t:0,dur:reduce?.01:4.2,push:0};setTimeout(()=>setTod(todKey),900);   // daylight comes up during the pull-back if it's daytime
+    setTimeout(()=>{document.body.classList.remove('intro');dispatchEvent(new Event('village-shown'))},3000)}});
+/* the hint fades once someone has started exploring */
+(()=>{const h=document.getElementById('hint');let gone=false;const hide=()=>{if(gone)return;gone=true;h.style.opacity='0';setTimeout(()=>h.hidden=true,600)};
+ if(introOn)addEventListener('village-shown',()=>setTimeout(hide,14000));else setTimeout(hide,14000);let n=0;addEventListener('pointerup',()=>{if(++n>=3)hide()})})();
+</script>
+<script src="icons.js" charset="utf-8"></script>
+<script src="doors.js" charset="utf-8"></script>
+<script src="games_a.js" charset="utf-8"></script>
+<script src="games_b.js" charset="utf-8"></script>
+<script src="games_c.js" charset="utf-8"></script>
+
+</body></html>
