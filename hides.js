@@ -99,7 +99,7 @@ function tag(x,y,s,text,rot){const g=F.g;g.save();g.translate(x,y);g.rotate(rot)
 
 /* ---------- the elf, day by day ---------- */
 const ELF={
-1:{find:'Found him! He climbed all the way up to the star for the best view in the village.',hint:'He wanted the best view in the whole village. Look up, up, up!',
+1:{find:'Found him! He climbed all the way up to the star for the best view in the village. Psst… someone might want to check the top of your own Christmas tree at home too!',hint:'He wanted the best view in the whole village. Look up, up, up!',
   draw(){elf(.5085,.351,1,'hang',1)}},
 2:{find:'Wheee! He’s zip-lining on the fairy lights from the bakery to the big tree.',hint:'Something is zooming through the air near the bakery.',
   draw(){const A=F.S(.4535,.333,1),B=F.S(.5045,.364,1),d=F.sc*9;fairyLights(A,B,d,9);const u=.12+.76*ease(.5+.5*Math.sin(F.T*.55));const p=sag(A,B,u,d);
