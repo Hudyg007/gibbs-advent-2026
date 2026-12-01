@@ -129,6 +129,7 @@ body.gameOn #gl,body.gameOn #fx,body.gameOn #fxP,body.gameOn #snowNear{filter:bl
 <script src="choirlive.js" charset="utf-8"></script>
 <script src="rooflive.js" charset="utf-8"></script>
 <script src="doglive.js" charset="utf-8"></script>
+<script src="mattialive.js" charset="utf-8"></script>
 <script src="family.js" charset="utf-8"></script>
 <script src="firepatch.js" charset="utf-8"></script>
 <script src="sledpatch.js" charset="utf-8"></script>
@@ -213,7 +214,7 @@ function updatePatches(dt){const v=vis();if(cam.cx-v[0]/2>=1.0)return; // forest
   const drew={},seen={};const run=(name,P,R)=>{if(!P||!R)return;seen[name]=patchSeen(R);if(seen[name])drew[name]=P.update(dt)}; // only animate (and upload) patches that are on screen
   run('FOXPATCH',window.FOXPATCH,window.FOXPATCH&&FOXPATCH.R0);run('OWLPATCH',window.OWLPATCH,window.OWLPATCH&&OWLPATCH.R0);
   if(window.DEERPATCH){const a=patchSeen(DEERPATCH.PATCH[0]),b=patchSeen(DEERPATCH.PATCH[1]);if(a||b){const d=DEERPATCH.update(dt);drew.DEER0=d&&a;drew.DEER1=d&&b}}
-  ['FIREPATCH','SLEDPATCH','MATTIAPATCH'].forEach(n=>run(n,window[n],window[n]&&window[n].R0));
+  (/noboys/.test(location.hash)?['FIREPATCH','SLEDPATCH']:['FIREPATCH','SLEDPATCH','MATTIAPATCH']).forEach(n=>run(n,window[n],window[n]&&window[n].R0));
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   FPATCH.forEach(([name,ax,ay],i)=>{if(!drew[name])return;const P=patchOf(name);if(!P)return;gl.texSubImage2D(gl.TEXTURE_2D,0,ax,ay,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);
     glDirty=true;gl.uniform4f(prLoc[i],P.R0.x,P.R0.y,P.R0.w,P.R0.h);gl.uniform4f(arLoc[i],ax/ATW,ay/ATH,P.R0.w/ATW,P.R0.h/ATH)});
@@ -319,7 +320,7 @@ glc.addEventListener('pointerleave',()=>{hoverOn=false});
 const tagsEl=document.getElementById('tags');const spotEls={};
 SPOTS.forEach(([x,y,n,k=1])=>{const b=document.createElement('button');b.className='spot';b.setAttribute('aria-label','Door '+n);
   b.innerHTML=`<span class="disc"><span class="num">${n}</span></span>`;b.dataset.x=x/100;b.dataset.y=y/100;b.dataset.k=k;
-  b.addEventListener('click',e=>{audio();{const m=HIDES.tap(e.clientX,e.clientY);if(m){if(m.trim()){sparkle();say(m)}return}}if(n<=TODAY)flyTo(x/100+k*S1,y/100,n);
+  b.addEventListener('click',e=>{audio();{const m=HIDES.tap(e.clientX,e.clientY);if(m){if(m.trim()){SX('V2',sparkle);say(m)}return}}if(n<=TODAY){SX('V1');flyTo(x/100+k*S1,y/100,n)}
     else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');const z=sleepsUntil(n);say(`Door ${n} opens on December ${n}. Only ${z} more sleep${z>1?'s':''}!`)}});
   spotEls[n]=b;tagsEl.append(b)});
 function paintSpots(){for(const n in spotEls){const b=spotEls[n],d=+n;b.classList.toggle('today',d===TODAY);b.classList.toggle('open',OPENED.has(d)&&d<TODAY);b.classList.toggle('locked',d>TODAY)}}
@@ -508,7 +509,7 @@ resize();addEventListener('resize',resize);
 
 /* ---------- taps on the painting ---------- */
 function near(a,b,rx,ry){return Math.abs(a[0]-b.x)<rx&&Math.abs(a[1]-b.y)<ry}
-function tapScene(sx,sy){audio();{const m=HIDES.tap(sx,sy);if(m){if(m.trim()){sparkle();say(m)}return}}
+function tapScene(sx,sy){audio();{const m=HIDES.tap(sx,sy);if(m){if(m.trim()){SX('V2',sparkle);say(m)}return}}
   if(VIDEO&&videoTap(sx,sy))return;
   if(window.DOGSCENE&&!zoomed&&DOGSCENE.hit(sx,sy))return;
   if(window.ROOFSCENE&&!zoomed&&ROOFSCENE.hit(sx,sy))return; // the shoveller under the snowy eave // the labradoodle and her owner in the square
@@ -517,12 +518,12 @@ function tapScene(sx,sy){audio();{const m=HIDES.tap(sx,sy);if(m){if(m.trim()){sp
   if(window.SNOWPATCH&&SNOWPATCH.tap(p[0]*2752,p[1]*1536))return; // the snowman comes alive
   if(near(p,{x:KID.x,y:KID.y-.02},.018,.035)&&!snowball){kidT=0;throwSnowball();return}
   {let best=null,bd=1e9;const h=toScreen(0,0)[2]*vw/1000*21;for(const s of skaters){const d=Math.hypot(sx-s.px,sy-(s.py-h*.5));if(d<h*.9&&d<bd){bd=d;best=s}}
-   if(best){if(best.state==='glide'){best.state='wobble';best.st=0;slip();say('Whoops!')}return}}
-  if(near(p,CAROL,.03,.045)&&!singing){singing=6.2;highNote=0;carol();return}
-  if(near(p,TREE,.045,.13)){treeMode=(treeMode+1)%3;treeFlash=1;chime();say(['The lights twinkle.','The lights race up the tree.','Everything glows gold.'][treeMode]);return}
-  for(const c of CHIMNEYS)if(near(p,{x:c[0],y:c[1]+.02},.018,.04)){if(!heartPuff){heartPuff={c,t:0};sparkle();say('A puff of love from the chimney.')}return}
+   if(best){if(best.state==='glide'){best.state='wobble';best.st=0;SX('V10',slip);say('Whoops!')}return}}
+  if(near(p,CAROL,.03,.045)&&!singing){singing=6.2;highNote=0;SX('V11',carol);return}
+  if(near(p,TREE,.045,.13)){treeMode=(treeMode+1)%3;treeFlash=1;SX('V3',chime);say(['The lights twinkle.','The lights race up the tree.','Everything glows gold.'][treeMode]);return}
+  for(const c of CHIMNEYS)if(near(p,{x:c[0],y:c[1]+.02},.018,.04)){if(!heartPuff){heartPuff={c,t:0};SX('V4',sparkle);say('A puff of love from the chimney.')}return}
   if(p[1]<.25&&TODAY>=24&&window.SANTAPATCH&&SANTAPATCH.t<0){santaFollow=true;SANTAPATCH.go();santaWait=45;return}
-  if(p[1]<.25){shoot={x:p[0],y:p[1],t:0};sparkle();say('Make a wish!')}}
+  if(p[1]<.25){shoot={x:p[0],y:p[1],t:0};SX('V5',sparkle);say('Make a wish!')}}
 /* forest (k=0) and North Pole (k=2) */
 const FOREST={chim:[[.8073,.3012]],fire:[.83,.538],owl:[.3109,.215],owlEye:[.3109,.1786],windows:[[.745,.448],[.8,.448],[.832,.448],[.86,.452]]};
 const POLE={chim:[[.302,.318],[.447,.335],[.16,.488],[.682,.51],[.81,.547],[.111,.242]],train:[.3775,.812],
@@ -530,27 +531,27 @@ const POLE={chim:[[.302,.318],[.447,.335],[.16,.488],[.682,.51],[.81,.547],[.111
 const smoke2=[];FOREST.chim.forEach((c,i)=>{for(let k=0;k<6;k++)smoke2.push({c,k:0,t:k/6})});POLE.chim.forEach((c,i)=>{for(let k=0;k<5;k++)smoke2.push({c,k:2,t:(k/5+i*.21)%1})});
 const steam=[];for(let k=0;k<9;k++)steam.push({t:k/9});let trainBlast=0,owlBlink=0,fireBurst=0;const sparks=[];
 function tapForest(x,y){const px=x*2752,py=y*1536;if(window.OWLPATCH&&OWLPATCH.tap(px,py))return;if(window.FOXPATCH&&FOXPATCH.tap(px,py))return;const d14=elfDay()===14,deerHold=d14&&px>790&&px<1060&&py>820&&py<1150,skateHold=d14&&px>1762&&px<1890&&py>1178&&py<1285; // Dec 14: the elf rides the deer and the dragon hides in a skate, so those two stay put
-  if(!deerHold&&window.DEERPATCH&&DEERPATCH.tap(px,py))return;if(window.MATTIAPATCH&&MATTIAPATCH.tap(px,py))return;if(!skateHold&&window.SLEDPATCH&&SLEDPATCH.tap(px,py))return;if(window.FIREPATCH&&FIREPATCH.tap(px,py)){crackle();say('The campfire crackles and sparks fly.');return}
+  if(!deerHold&&window.DEERPATCH&&DEERPATCH.tap(px,py))return;if(window.MATTIAPATCH&&MATTIAPATCH.tap(px,py))return;if(!skateHold&&window.SLEDPATCH&&SLEDPATCH.tap(px,py))return;if(window.FIREPATCH&&FIREPATCH.tap(px,py)){SX('V13',crackle);say('The campfire crackles and sparks fly.');return}
 
-  if(y<.25){shoot={x:x-S1,y,t:0};sparkle();say('Make a wish!')}}
+  if(y<.25){shoot={x:x-S1,y,t:0};SX('V5',sparkle);say('Make a wish!')}}
 function tapPole(x,y){if(window.REINDEER&&REINDEER.tap(x,y))return;const tr=window.TRAIN&&TRAIN.tap(x,y);if(tr){if(tr==='depart')say('Toot toot! All aboard the North Pole Express.');return}
-  if(y<.25){shoot={x:x+S1,y,t:0};sparkle();say('Make a wish!')}}
+  if(y<.25){shoot={x:x+S1,y,t:0};SX('V5',sparkle);say('Make a wish!')}}
 /* video mode: the people are part of the film, so a tap gets a sound and a line (short clips can be layered on later) */
 let vCool=0;
-function videoTap(sx,sy){if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy))return true;if(window.PONDLIVE&&PONDLIVE.tap(sx,sy))return true;if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;if(window.ROOFLIVE&&ROOFLIVE.tap(sx,sy))return true;if(window.DOGLIVE&&DOGLIVE.tap(sx,sy))return true;const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
+function videoTap(sx,sy){if(window.SNOWLIVE&&SNOWLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V12',()=>{pat();setTimeout(splat,700)})}return true}if(window.PONDLIVE&&PONDLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V10',slip)}return true}if(window.CHOIRLIVE&&CHOIRLIVE.tap(sx,sy))return true;if(window.ROOFLIVE&&ROOFLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V9',pomf)}return true}if(window.MATTIALIVE&&MATTIALIVE.tap(sx,sy))return true;if(window.DOGLIVE&&DOGLIVE.tap(sx,sy)){if(T-vCool>.6){vCool=T;SX('V8',boing)}return true}const W=toImage(sx,sy);const hitPx=(k,px,py,rx,ry)=>{const u=W[0]-k*S1,y=W[1];return Math.abs(u*2752-px)<rx&&Math.abs(y*1536-py)<ry};
   const R=[
-   [1,1380,960,70,80,()=>{boing();say('Willow spots a squirrel and tugs her owner across the square!')}],
-   [1,1880,1250,70,90,()=>{pomf();say('Whoosh! A heap of snow slides off the roof.')}],
-   [1,POND.x*2752,POND.y*1536,POND.rx*2752+30,POND.ry*1536+40,()=>{slip();say('Whee! Round and round the frozen pond.')}],
-   [1,VBOX[0],VBOX[1],VBOX[2],VBOX[3],()=>{carol();say('The carollers sing along.')}],
-   [1,KID.x*2752,KID.y*1536-30,40,50,()=>{pat();setTimeout(splat,700);say('Snowball fight!')}],
-   [1,760,1280,70,110,()=>{twirl();say('The snowman tips his hat.')}],
-   [0,2292,828,120,120,()=>{crackle();say('The campfire crackles and sparks fly.')}],
-   [0,.3109*2752,.215*1536,90,110,()=>{twirl();say('Hoo hoo! The owl blinks at you.')}],
-   [2,.3775*2752,.812*1536,260,120,()=>{whoosh();say('Toot toot! All aboard the North Pole Express.')}]];
+   [1,1380,960,70,80,()=>{SX('V8',boing);say('Willow spots a squirrel and tugs her owner across the square!')}],
+   [1,1880,1250,70,90,()=>{SX('V9',pomf);say('Whoosh! A heap of snow slides off the roof.')}],
+   [1,POND.x*2752,POND.y*1536,POND.rx*2752+30,POND.ry*1536+40,()=>{SX('V10',slip);say('Whee! Round and round the frozen pond.')}],
+   [1,VBOX[0],VBOX[1],VBOX[2],VBOX[3],()=>{SX('V11',carol);say('The carollers sing along.')}],
+   [1,KID.x*2752,KID.y*1536-30,40,50,()=>{SX('V12',()=>{pat();setTimeout(splat,700)});say('Snowball fight!')}],
+   [1,760,1280,70,110,()=>{SX('V6',twirl);say('The snowman tips his hat.')}],
+   [0,2292,828,120,120,()=>{SX('V13',crackle);say('The campfire crackles and sparks fly.')}],
+   [0,.3109*2752,.215*1536,90,110,()=>{SX('V7',twirl);say('Hoo hoo! The owl blinks at you.')}],
+   [2,.3775*2752,.812*1536,260,120,()=>{SX('V14',whoosh);say('Toot toot! All aboard the North Pole Express.')}]];
   for(const [k,px,py,rx,ry,f] of R)if(hitPx(k,px,py,rx,ry)){if(T-vCool>.6){vCool=T;f()}return true}
   return false}
-function throwSnowball(){const w=walkers[0];snowball={t:0,from:[KID.x+.004,KID.y-.03],w};pat()}
+function throwSnowball(){const w=walkers[0];snowball={t:0,from:[KID.x+.004,KID.y-.03],w};SX('V12',pat)}
 
 /* ---------- door visit ---------- */
 const doorway=document.getElementById('doorway'),leaf=document.getElementById('leaf');let current=null;
@@ -567,7 +568,7 @@ function openDoor(){if(doorway.classList.contains('opened'))return;creak();const
   setTimeout(()=>{if(current!==n||doorway.hidden||!doorway.classList.contains('opened')){doorway.classList.remove('film');return}
     const ok=CHAPTERS.showCard(n,{from:()=>inside.getBoundingClientRect(),onDone:()=>{doorway.classList.remove('film');setTimeout(focusPlay,600)}});
     if(!ok){doorway.classList.remove('film');focusPlay()}},900)}
-const dElf=document.getElementById('doorElf');dElf.addEventListener('click',e=>{e.stopPropagation();sparkle();say(HIDES.foundDoor())});
+const dElf=document.getElementById('doorElf');dElf.addEventListener('click',e=>{e.stopPropagation();SX('V2',sparkle);say(HIDES.foundDoor())});
 (function doorElfLoop(t){const show=!doorway.hidden&&doorway.classList.contains('opened')&&current===elfDay()&&HIDES.inDoor(current);dElf.hidden=!show;
   if(show){const c=dElf.getContext('2d');c.clearRect(0,0,240,240);HIDES.drawDoor(c,t/1000)}requestAnimationFrame(doorElfLoop)})(0);
 document.getElementById('elfHint').onclick=()=>{audio();say('Elf hint: '+HIDES.hint('elf'))};document.getElementById('dragonHint').onclick=()=>{audio();say('Dragon hint: '+HIDES.hint('dragon'))};
@@ -598,6 +599,7 @@ const whistle=()=>{[0,.55].forEach(t=>{tone(740,t,.45,.06,'square');tone(932,t,.
 const pomf=()=>noise(.35,500,.5);const splat=()=>{noise(.25,1400,.5);tone(180,0,.15,.06)};const whoosh=()=>noise(.9,900,.25,2);const pat=()=>noise(.08,800,.3);
 const slip=()=>{const a=audio();if(!a)return;const o=a.createOscillator(),gn=a.createGain(),t=a.currentTime;o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(200,t+.6);gn.gain.setValueAtTime(.07,t);gn.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+.7)};
 const woof=()=>[0,.28].forEach(t=>{const a=audio();if(!a)return;const o=a.createOscillator(),f=a.createBiquadFilter(),gn=a.createGain(),s=a.currentTime+t;o.type='sawtooth';o.frequency.setValueAtTime(320,s);o.frequency.exponentialRampToValueAtTime(140,s+.14);f.type='lowpass';f.frequency.value=900;gn.gain.setValueAtTime(.12,s);gn.gain.exponentialRampToValueAtTime(.001,s+.18);o.connect(f).connect(gn).connect(a.destination);o.start(s);o.stop(s+.2)});
+const SX=(id,f)=>{if(!(window.SFXB&&SFXB.play(id)))f&&f()};window.carol=()=>SX('V11',carol); /* choirlive.js sings through this */ /* approved recorded sounds (sfxbank.js, loaded by doors.js); old synth as fallback */
 const carol=()=>{const N={C:262,D:294,E:330,F:349,G:392,B:247};const seq=[['G',3],['F',1],['E',2],['D',2],['C',2],['D',2],['E',2],['C',2],['D',1],['E',1],['F',1],['D',1],['E',3],['D',1],['C',2],['B',2],['C',4]];
   let t=0;seq.forEach(([n,d])=>{tone(N[n]*2,t,d*.3,.07,'triangle');tone(N[n],t,d*.3,.04);t+=d*.22});say('The carollers sing “Deck the Halls”.')};
 const toast=document.getElementById('toast');let tt;function say(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),Math.max(2400,m.length*65))}
@@ -613,14 +615,14 @@ let introBlend=false,warmed=false;
 const VIDS=[...document.querySelectorAll('#vstrip video')],vstrip=document.getElementById('vstrip');let vTod='',vT=0;
 const VTODS=window.VIDEO_TODS||['day']; /* Hudson (Dec 1): always day, no time-of-day switching */
 function vidTod(){const k=todKey==='auto'?autoTod():todKey;return VTODS.includes(k)?k:'night'}
-function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=31840ddb`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
+function loadVids(k){vTod=k;VIDS.forEach((v,i)=>{const src=`v/${k}_${i}.mp4?v=ab3958a4`;if(!v.src.endsWith(src)){const t=v.currentTime||0;v.src=src;v.load();v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t%(v.duration||10)}catch(e){}},{once:true})}})}
 function videoFrame(dt,now){if(vidTod()!==vTod)loadVids(vidTod());
   const v=vis();const sc=(vw/v[0])/(VG.pw/VG.w);const sx=((VG.x0-cam.cx)/v[0]+.5)*vw,sy=((VG.y0-cam.cy)/v[1]+.5)*vh;
   const tr=`translate(${sx.toFixed(2)}px,${sy.toFixed(2)}px) scale(${sc.toFixed(5)})`;if(vstrip._tr!==tr){vstrip._tr=tr;vstrip.style.transform=tr}
   // only the panels on screen play
   VIDS.forEach((el,i)=>{const L=sx+i*VG.pw*sc,R=L+VG.pw*sc;const on=R>-40&&L<vw+40&&!(window.DOORS&&DOORS.open_);if(on&&el.paused&&el.readyState>1)el.play().catch(()=>{});else if(!on&&!el.paused)el.pause()});
   // the elf and the dragon, live on the people layer
-  gP.clearRect(0,0,vw,vh);if(window.DOGLIVE){try{DOGLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.ROOFLIVE){try{ROOFLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.CHOIRLIVE){try{CHOIRLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.PONDLIVE){try{PONDLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.SNOWLIVE){try{SNOWLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}} /* Jasper + Sterling's snowball scene, live so taps work */if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
+  gP.clearRect(0,0,vw,vh);if(window.MATTIALIVE){try{MATTIALIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.DOGLIVE){try{DOGLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.ROOFLIVE){try{ROOFLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.CHOIRLIVE){try{CHOIRLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.PONDLIVE){try{PONDLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}}if(window.SNOWLIVE){try{SNOWLIVE.frame(gP,toScreen,toScreen(0,0)[2]*vw/1000,dt)}catch(e){}} /* Jasper + Sterling's snowball scene, live so taps work */if(window.HIDES){const g0=g;g=gP;const sc2=toScreen(0,0)[2]*vw/1000;try{HIDES.frame(gP,toScreen,sc2,T,dt)}catch(e){}g=g0}
   for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);const t2=`translate(${Math.round(px)}px,${Math.round(py)}px)`;if(b._tr!==t2){b._tr=t2;b.style.transform=t2}}}
 let covered=0;
 function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
@@ -714,7 +716,7 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   if(snowball){snowball.t+=dt/.9;const k=clamp(snowball.t,0,1);const tw=snowball.w;const [tx,ty]=walkerPos(tw);const s=walkerSize(ty);
     const [ax,ay]=toScreen(...snowball.from);const bx=tw.px,by=tw.py;const px=lerp(ax,bx,k),py=lerp(ay,by,k)-Math.sin(k*Math.PI)*sc*40;
     if(k<1){g.fillStyle='#f6f9fd';g.strokeStyle=INK;g.lineWidth=.8;g.beginPath();g.arc(px,py,sc*2.2,0,6.283);g.fill();g.stroke()}
-    else if(!snowball.hit){snowball.hit=1;splat();tw.react=1.6;for(let i=0;i<9;i++)burst.push({x:bx,y:by,t:0,a:i/9*6.283,kind:'puff'});say('Splat! Got him.')}
+    else if(!snowball.hit){snowball.hit=1;if(!window.SFXB)splat();tw.react=1.6;for(let i=0;i<9;i++)burst.push({x:bx,y:by,t:0,a:i/9*6.283,kind:'puff'});say('Splat! Got him.')}
     if(snowball.t>2.2)snowball=null}
   }
   // carollers (the tall one's hat pops on the high note)
