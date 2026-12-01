@@ -661,19 +661,64 @@ GAMES[11]={title:'Jingle Jam',type:'Two players',icon:'bell',startLabel:'Start t
 
 /* ================= Door 12: Reindeer Round-Up (herding with the labradoodle) ================= */
 SPARE_GAMES.elfSays=SPARE_GAMES.elfSays||GAMES[12];
-function deer(ctx,x,y,s,t,o={}){// side view reindeer, hooves at (x,y), s = height px, o.dir 1 faces right
- const gal=o.run?Math.sin(t*16+(o.ph||0)):o.walk?Math.sin(t*7+(o.ph||0))*.5:0;ctx.save();ctx.translate(x,y);ctx.scale((o.dir||1)*s/60,s/60);
- shadow(ctx,0,0,22,4,.28);const bob=o.run?-Math.abs(gal)*3:0;ctx.translate(0,bob);
- ctx.strokeStyle='#4a2a12';ctx.lineCap='round';ctx.lineWidth=3.2;[[-12,1],[-8,-1],[9,1],[13,-1]].forEach(([lx,d],i)=>{ctx.globalAlpha=i%2?.75:1;ctx.beginPath();ctx.moveTo(lx,-18);ctx.lineTo(lx+gal*d*7,-2);ctx.stroke();ctx.fillStyle='#2a1a0c';ctx.beginPath();ctx.ellipse(lx+gal*d*7,-1,2.4,1.6,0,0,6.283);ctx.fill()});ctx.globalAlpha=1;
- const g=ctx.createLinearGradient(0,-34,0,-14);g.addColorStop(0,'#a8744a');g.addColorStop(1,'#6e4424');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,-24,19,9.5,0,0,6.283);ctx.fill();
- ctx.fillStyle='#efe2cc';ctx.beginPath();ctx.ellipse(-18,-27,3.6,3,0,0,6.283);ctx.fill();ctx.beginPath();ctx.ellipse(12,-19,7,4,0,0,6.283);ctx.fill();
- const nib=o.nibble?Math.sin(t*8)*2+10:0;ctx.save();ctx.translate(13,-28);ctx.rotate(nib*.06);ctx.fillStyle='#8a5a32';ctx.beginPath();ctx.moveTo(-2,2);ctx.quadraticCurveTo(3,-9,6,-13);ctx.lineTo(11,-10);ctx.quadraticCurveTo(7,-2,4,6);ctx.fill();
- ctx.beginPath();ctx.ellipse(11,-14,7,5,.35,0,6.283);ctx.fill();ctx.fillStyle='#efe2cc';ctx.beginPath();ctx.ellipse(16,-12,3,2.5,.3,0,6.283);ctx.fill();
- ctx.fillStyle='#2a1d14';ctx.beginPath();ctx.arc(11,-16,1.3,0,6.283);ctx.fill();ctx.fillStyle=o.red?'#e0303a':'#3b2414';ctx.beginPath();ctx.arc(18.5,-12.5,o.red?2.6:2,0,6.283);ctx.fill();
- if(o.red){const gl=ctx.createRadialGradient(18.5,-12.5,0,18.5,-12.5,8);gl.addColorStop(0,'rgba(255,80,80,.5)');gl.addColorStop(1,'rgba(255,80,80,0)');ctx.fillStyle=gl;ctx.fillRect(10,-21,17,17)}
- ctx.fillStyle='#6e4424';ctx.beginPath();ctx.ellipse(6,-18,2.5,4.5,-.6,0,6.283);ctx.fill();
- ctx.strokeStyle='#6b4520';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(8,-18);ctx.lineTo(4,-29);ctx.moveTo(5.5,-24);ctx.lineTo(9,-28);ctx.moveTo(4.5,-27);ctx.lineTo(0,-30);ctx.moveTo(10,-18);ctx.lineTo(12,-28);ctx.moveTo(11.3,-24);ctx.lineTo(15,-26);ctx.stroke();ctx.restore();
- ctx.fillStyle=o.col||'#c62f3a';ctx.beginPath();ctx.ellipse(13,-24,4,6.5,.5,0,6.283);ctx.fill();ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.arc(14,-19,1.8,0,6.283);ctx.fill();
+function deer(ctx,x,y,s,t,o={}){// side view reindeer (real proportions: deep chest, pale neck ruff, jointed legs, big swept-back antlers), hooves at (x,y), s = height px, o.dir 1 faces right
+ const TAU=6.283,ph=o.ph||0,gal=o.run?Math.sin(t*15+ph):o.walk?Math.sin(t*7+ph)*.55:0;ctx.save();ctx.translate(x,y);ctx.scale((o.dir||1)*s/66,s/66);
+ shadow(ctx,0,0,24,4,.28);const bob=o.run?-Math.abs(gal)*2.4:o.walk?-Math.abs(gal)*.8:0;ctx.translate(0,bob);ctx.lineCap='round';ctx.lineJoin='round';
+ const ink='#2b1a0e';
+ // one leg: hip/shoulder -> joint -> hoof. hind legs bend back at the hock, front legs bend at the knee
+ function leg(hx,hy,sw,hind,far){const L=hind?11.5:11,jx=hx+(hind?-3.2:.6)+sw*(hind?2.2:2.8),jy=hy+L-(Math.max(0,-sw)*1.6),fx=hx+sw*6.5+(hind?-.5:.8),fy=-1.2+Math.max(0,sw*(o.run?1:0))*-2.2;
+  ctx.strokeStyle=far?'#3a2716':'#5a3d26';ctx.lineWidth=hind?5:4.2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(jx,jy);ctx.stroke();
+  ctx.strokeStyle=far?'#2e1f12':'#47301c';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(jx,jy);ctx.lineTo(fx,fy-1.6);ctx.stroke();
+  ctx.fillStyle=far?'#e0d4bf':'#f2e9da';ctx.beginPath();ctx.ellipse(fx,fy-2.4,1.9,1.3,0,0,TAU);ctx.fill();// pale fetlock band
+  ctx.fillStyle='#17100a';ctx.beginPath();ctx.moveTo(fx-2.4,fy);ctx.lineTo(fx+2.8,fy);ctx.lineTo(fx+1.8,fy-2);ctx.lineTo(fx-1.8,fy-2);ctx.closePath();ctx.fill()}
+ // far-side legs
+ leg(14.5,-24,-gal,false,true);leg(-14,-25,gal,true,true);
+ // tail + pale rump patch
+ ctx.fillStyle='#f3ecdf';ctx.beginPath();ctx.ellipse(-21.5,-30,3.6,4.6,.2,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(-23.5,-32.5,2,3,-.5+Math.sin(t*3+ph)*.2,0,TAU);ctx.fill();
+ // body: sloping rump, withers hump, deep chest, tucked belly
+ const B=new Path2D();B.moveTo(-21,-33);B.bezierCurveTo(-17,-37.5,-6,-36,2,-36.5);B.bezierCurveTo(8,-37,11,-40,15,-38.5);B.bezierCurveTo(21,-35,22.5,-27,19.5,-21.5);
+ B.bezierCurveTo(17,-18.5,12,-18.5,9,-19.5);B.bezierCurveTo(3,-21.5,-6,-21,-11,-20);B.bezierCurveTo(-17,-19.5,-22.5,-23,-22.5,-27.5);B.closePath();
+ const g=ctx.createLinearGradient(0,-40,0,-18);g.addColorStop(0,'#94714d');g.addColorStop(.55,'#7a5a3b');g.addColorStop(1,'#4f3622');ctx.fillStyle=g;ctx.fill(B);
+ ctx.save();ctx.clip(B);ctx.fillStyle='rgba(255,240,215,.18)';ctx.beginPath();ctx.ellipse(-2,-34,18,3,0,0,TAU);ctx.fill();// soft top light
+ ctx.fillStyle='#3d2a1a';ctx.globalAlpha=.55;ctx.beginPath();ctx.ellipse(1,-19.5,14,3.2,0,0,TAU);ctx.fill();ctx.globalAlpha=1;// darker belly
+ ctx.fillStyle='rgba(60,40,24,.35)';ctx.beginPath();ctx.ellipse(-14,-27,7,6.5,0,0,TAU);ctx.fill();ctx.restore();// haunch shading
+ ctx.strokeStyle='rgba(43,26,14,.55)';ctx.lineWidth=.9;ctx.stroke(B);
+ // near-side legs
+ leg(13,-23,gal,false,false);leg(-15.5,-24.5,-gal,true,false);
+ // neck + head group (tilts down to nibble, up when alert)
+ const tilt=o.nibble?(.55+Math.sin(t*8)*.06):o.alert?-.12:Math.sin(t*1.3+ph)*.04;
+ ctx.save();ctx.translate(15,-33);ctx.rotate(tilt);ctx.translate(-15,33);
+ const N=new Path2D();N.moveTo(9,-37);N.bezierCurveTo(13,-43,18,-48,22.5,-50.5);N.lineTo(27.5,-46.5);N.bezierCurveTo(25,-40,23,-33,20.5,-25);N.bezierCurveTo(16,-27,12,-31,9,-37);N.closePath();
+ const ng=ctx.createLinearGradient(10,-48,22,-28);ng.addColorStop(0,'#8b6a48');ng.addColorStop(1,'#a88c6c');ctx.fillStyle=ng;ctx.fill(N);
+ // shaggy pale throat ruff (the long white neck hair real reindeer have)
+ ctx.fillStyle='#efe6d4';ctx.beginPath();ctx.moveTo(26.5,-45);ctx.bezierCurveTo(25,-38,24.5,-32,22.5,-24.5);for(let i=0;i<6;i++){const k=i/5,px=22.5-k*4.5,py=-24.5-k*15;ctx.lineTo(px-1.8,py+1.6);ctx.lineTo(px-.6,py-1.2)}ctx.bezierCurveTo(20,-36,23,-42,26.5,-45);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(150,130,105,.6)';ctx.lineWidth=.6;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(24.6-i*.8,-41+i*3.4);ctx.lineTo(22.8-i*.8,-38.6+i*3.4);ctx.stroke()}
+ // harness collar with a bell
+ ctx.save();ctx.translate(15.5,-33.5);ctx.rotate(.95);ctx.fillStyle=o.col||'#c62f3a';ctx.beginPath();ctx.ellipse(0,0,7.6,2.1,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.7;ctx.stroke();
+ ctx.fillStyle='#f6d36a';[-4.5,0,4.5].forEach(k=>{ctx.beginPath();ctx.arc(k,0,.75,0,TAU);ctx.fill()});ctx.restore();
+ {const bx=21.6,by=-27.4+Math.sin(t*(o.run?16:5)+ph)*.4;const bg=ctx.createRadialGradient(bx-.7,by-.7,.2,bx,by,2.4);bg.addColorStop(0,'#fff3b0');bg.addColorStop(1,'#c58f1c');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(bx,by,2.2,0,TAU);ctx.fill();ctx.fillStyle='#5a3a0c';ctx.fillRect(bx-1.1,by+.6,2.2,.6)}
+ // head: long face, soft muzzle
+ const H=new Path2D();H.moveTo(22,-51.5);H.bezierCurveTo(24.5,-54,29,-53.5,31,-51.5);H.bezierCurveTo(33.5,-49.5,36.5,-47.5,37.8,-45.2);H.bezierCurveTo(38.6,-43.4,37.4,-41.7,35.2,-41.6);
+ H.bezierCurveTo(32.5,-41.4,30,-42,28,-43);H.bezierCurveTo(25.5,-44,23,-46,22,-48.5);H.closePath();
+ const hg=ctx.createLinearGradient(22,-53,36,-42);hg.addColorStop(0,'#7c5c3d');hg.addColorStop(1,'#9a7a58');ctx.fillStyle=hg;ctx.fill(H);ctx.strokeStyle='rgba(43,26,14,.5)';ctx.lineWidth=.8;ctx.stroke(H);
+ ctx.fillStyle='#d9cbb2';ctx.beginPath();ctx.ellipse(35.4,-43,2.6,1.7,.35,0,TAU);ctx.fill();// pale muzzle
+ ctx.fillStyle='#e9e0cf';ctx.beginPath();ctx.ellipse(29,-50.2,2.1,1.4,-.2,0,TAU);ctx.fill();// pale eye ring
+ ctx.fillStyle=ink;ctx.beginPath();ctx.arc(29.3,-50.2,1.05,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(29.65,-50.6,.35,0,TAU);ctx.fill();
+ ctx.fillStyle=o.red?'#e0303a':'#2a1a10';ctx.beginPath();ctx.ellipse(37.4,-44.6,o.red?2.3:1.4,o.red?2.1:1.1,0,0,TAU);ctx.fill();
+ if(o.red){const gl=ctx.createRadialGradient(37.4,-44.6,0,37.4,-44.6,8);gl.addColorStop(0,'rgba(255,80,80,.55)');gl.addColorStop(1,'rgba(255,80,80,0)');ctx.fillStyle=gl;ctx.fillRect(29,-53,17,17)}
+ ctx.strokeStyle='rgba(43,26,14,.6)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(34.5,-41.9);ctx.quadraticCurveTo(36,-41.4,37,-42);ctx.stroke();// mouth line
+ // ear
+ const ea=o.alert?-.5:Math.sin(t*2.2+ph)*.15;ctx.save();ctx.translate(24,-51);ctx.rotate(-.9+ea);ctx.fillStyle='#6e5034';ctx.beginPath();ctx.ellipse(-4,0,4.2,1.6,0,0,TAU);ctx.fill();ctx.fillStyle='#d8c4a6';ctx.beginPath();ctx.ellipse(-3.8,.2,2.6,.7,0,0,TAU);ctx.fill();ctx.restore();
+ // antlers: long main beam sweeping back then up and forward, forward tines along it, a brow tine over the face
+ function antler(ox,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(25+ox,-53);ctx.bezierCurveTo(21+ox,-60,16+ox,-66,17+ox,-74);ctx.bezierCurveTo(17.5+ox,-79,21+ox,-82,24.5+ox,-83);ctx.stroke();
+  ctx.lineWidth=w*.72;ctx.beginPath();
+  ctx.moveTo(19.5+ox,-63.5);ctx.quadraticCurveTo(23+ox,-66,26.5+ox,-70.5);// bez tine
+  ctx.moveTo(17.2+ox,-71.5);ctx.quadraticCurveTo(21+ox,-73.5,23.5+ox,-78);// top tine
+  ctx.moveTo(18.3+ox,-77.5);ctx.lineTo(15.5+ox,-82);// back point
+  ctx.moveTo(24+ox,-55.5);ctx.quadraticCurveTo(28+ox,-58,31+ox,-57.2);// brow tine
+  ctx.stroke();ctx.lineWidth=w*.55;ctx.beginPath();ctx.moveTo(29+ox,-57.5);ctx.lineTo(31.5+ox,-60);ctx.moveTo(30.6+ox,-57.3);ctx.lineTo(33+ox,-58.6);ctx.stroke()}
+ antler(-2.6,'#6d5638',2.1);antler(0,'#a88a62',2.5);ctx.strokeStyle='rgba(255,245,225,.45)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(23.6,-56);ctx.bezierCurveTo(20.5,-61,16.6,-66,17.3,-73);ctx.stroke();
+ ctx.restore();// neck group
  ctx.restore()}
 GAMES[12]={title:'Reindeer Round-Up',type:'Herding',icon:'reindeer',startLabel:'Let the dog out',
  how:'Oh no, Santa’s reindeer have wandered off all over the North Pole! Our labradoodle is a brilliant herder. Drag your finger (or use the arrow keys) to steer her, and the reindeer will trot away from her. Gently push all eight into the pen by the sleigh. Go too fast and they’ll bolt! Get them in before midnight.',
