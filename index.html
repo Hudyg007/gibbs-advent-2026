@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
-<title>Snowbright Village Preview</title>
+<title>Advent Calendar 2026</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Cinzel:wght@700&family=Fredoka:wght@500;600&display=swap">
 <style>
@@ -35,7 +35,7 @@ body.zoomed .spot{opacity:0;pointer-events:none}
 @keyframes shake{25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
 @keyframes breathe{50%{opacity:.55}}
 
-.panel{position:fixed;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;transition:opacity .5s}
+.panel{position:fixed;background:var(--glass-solid,rgba(14,22,44,.82));border:1px solid var(--glass-line);border-radius:14px;transition:opacity .5s}
 body.zoomed .panel{opacity:0;pointer-events:none}
 body.intro .panel,body.intro .spot{opacity:0;pointer-events:none}
 #introFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:transparent;color-scheme:dark}
@@ -148,7 +148,7 @@ let introOn=!!document.getElementById('introFrame');if(introOn)document.body.cla
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 /* ---------- WebGL: the painting with depth parallax and colour grading ---------- */
-const gl=document.getElementById('gl').getContext('webgl',{antialias:false,premultipliedAlpha:false});
+const gl=document.getElementById('gl').getContext('webgl',{antialias:false,alpha:false,depth:false,stencil:false,premultipliedAlpha:false});
 const VS=`attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}`;
 const FS=`precision mediump float;varying vec2 v;uniform sampler2D t0,t1,t2,t3,t4,t5,t6,t8;uniform vec4 pr[7],ar[7],r8,pbox,sR;uniform float pulse,ovSat;uniform vec3 ovTint;uniform float pw,pmix,skyAmt;uniform vec3 ptint,skyTop,skyBot;uniform float glowAmt,time;uniform vec2 ctr,vis,off;uniform vec4 tint;uniform float bright,sat,lift,glowKeep,hatHide;uniform vec4 hatBox;
 float depth(vec2 u){float y=u.y;float d=smoothstep(.22,.42,y)*.35+smoothstep(.42,.7,y)*.35+smoothstep(.7,1.,y)*.3;return d;}
@@ -203,11 +203,11 @@ function updatePatches(dt){const v=vis();if(cam.cx-v[0]/2>=1.0)return; // forest
   ['FIREPATCH','SLEDPATCH','MATTIAPATCH'].forEach(n=>run(n,window[n],window[n]&&window[n].R0));
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   FPATCH.forEach(([name,ax,ay],i)=>{if(!drew[name])return;const P=patchOf(name);if(!P)return;gl.texSubImage2D(gl.TEXTURE_2D,0,ax,ay,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);
-    gl.uniform4f(prLoc[i],P.R0.x,P.R0.y,P.R0.w,P.R0.h);gl.uniform4f(arLoc[i],ax/ATW,ay/ATH,P.R0.w/ATW,P.R0.h/ATH)});
+    glDirty=true;gl.uniform4f(prLoc[i],P.R0.x,P.R0.y,P.R0.w,P.R0.h);gl.uniform4f(arLoc[i],ax/ATW,ay/ATH,P.R0.w/ATW,P.R0.h/ATH)});
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)}
 // the snowman's three versions live in the same atlas, row at y 816
 function updateSnowman(dt){const P=window.SNOWPATCH;if(!P)return;const q=toScreen(760/2752,1280/1536,1);const seen=!zoomed&&q[0]>-60&&q[0]<vw+60&&q[1]>-60&&q[1]<vh+60;
-  if(!P.update(dt,seen))return;gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,816,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  if(!P.update(dt,seen))return;glDirty=true;gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,816,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
   gl.uniform4f(sRLoc,P.R0.x,P.R0.y,P.R0.w,P.R0.h)}
 // texture 7: Santa's patch on Christmas Eve
 const SANTA_UNIT=7;
@@ -218,7 +218,7 @@ let santaHush=1,santaWait=5,santaFollow=true,santaHome=null,santaWas=false;
 function updateSanta(dt){const P=window.SANTAPATCH;if(!P)return;
   if(TODAY>=24&&!zoomed&&P.t<0){santaWait-=dt;if(santaWait<0){P.go();santaWait=45}}
   const R=P.update(dt);const flying=!!R;
-  if(flying){gl.activeTexture(gl.TEXTURE0+SANTA_UNIT);gl.bindTexture(gl.TEXTURE_2D,santaTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  if(flying){glDirty=true;gl.activeTexture(gl.TEXTURE0+SANTA_UNIT);gl.bindTexture(gl.TEXTURE_2D,santaTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,P.canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     gl.uniform4f(U.r8,P.R0.x,P.R0.y,P.R0.w,P.R0.h);
     if(!santaWas&&santaFollow&&!zoomed)santaHome={...cam};
     const c=P.cam();if(c&&santaHome&&santaFollow&&!zoomed&&!tween&&!drag&&!reduce){const z=Math.max(1,baseVis()[0]*.94*2752/c.w);const tg=clampCam({cx:S1+c.x/2752,cy:c.y/1536,z});const k=1-Math.exp(-dt*2.4);
@@ -252,8 +252,8 @@ function baseVis(){const A=vw/vh;return A>IMG_R?[1,IMG_R/A]:[A/IMG_R,1]}
 function vis(){const b=baseVis();return[b[0]*.94/cam.z,b[1]*.94/cam.z]}
 function clampCam(c){const v=[baseVis()[0]*.94/c.z,baseVis()[1]*.94/c.z];c.cx=clamp(c.cx,v[0]/2+.015,WORLD-v[0]/2-.015);c.cy=clamp(c.cy,v[1]/2+.015,1-v[1]/2-.015);return c}
 /* performance: the painting is drawn at most 1.5x the CSS pixels (and less if the device can't keep up); the effects layer at most 1.5x; the near snow at half size */
-let gdpr=1,QA=1;const QMAX=1.5;
-function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.6,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=Math.round(vw*gdpr);G.height=Math.round(vh*gdpr);fx.width=vw*dpr;fx.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
+let gdpr=1,QA=1,LITE=false,glDirty=true,glSig='',glT=0;const QMAX=1.25;
+function resize(){dpr=Math.min(QMAX,devicePixelRatio||1);gdpr=Math.max(.5,dpr*QA);vw=innerWidth;vh=innerHeight;const G=document.getElementById('gl');G.width=Math.round(vw*gdpr);G.height=Math.round(vh*gdpr);fx.width=vw*dpr;fx.height=vh*dpr;snowCv.width=Math.ceil(vw*.5);snowCv.height=Math.ceil(vh*.5);
   gl.viewport(0,0,G.width,G.height);g.setTransform(dpr,0,0,dpr,0,0);sg.setTransform(.5,0,0,.5,0,0);clampCam(cam);clampCam(home);
   document.documentElement.style.setProperty('--ts',Math.round(clamp(Math.max(vw,vh*IMG_R)*.03,30,64))+'px');makeSnow()}
 const depthAt=y=>{const s=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};return s(.22,.42,y)*.35+s(.42,.7,y)*.35+s(.7,1,y)*.3};
@@ -577,8 +577,8 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
    if((g||c)&&covered>1){last=now;requestAnimationFrame(frame);return}covered=(g||c)?covered+1:0} // a game or title film covers the village: stop drawing it (two frames to settle)
   if(introOn&&!introBlend&&(warmed||!ready)){last=now;requestAnimationFrame(frame);return}if(ready)warmed=true; // one warm-up frame so the first visible one doesn't stall // the intro covers the village until its tree starts to dissolve: don't draw underneath it // about 30 fps: smooth for a painting, and half the work for the computer
   const raw=(now-last)/1000;const dt=Math.min(.05,raw);last=now;T+=dt;
-  if(!document.hidden&&raw<.5){perfAvg+=(raw-perfAvg)*.05;perfT+=raw;if(perfT>2.5){perfT=0; // slower than ~22 fps for a while: draw the painting at a lower resolution
-    if(perfAvg>1/22&&QA>.55){QA*=.8;resize()}}}
+  if(!document.hidden&&raw<.5){perfAvg+=(raw-perfAvg)*.05;perfT+=raw;if(perfT>1.5){perfT=0; // slower than ~22 fps for a while: draw the painting at a lower resolution
+    if(perfAvg>1/26){if(QA>.5){QA=Math.max(.5,QA*.8);resize()}else if(!LITE){LITE=true;document.body.classList.add('lite')}}}}
   if(todT<1&&to){todT=Math.min(1,todT+dt/1.5);const k=ease(todT);for(const key in to){if(key==='tint')cur.tint=to.tint.map((v,i)=>lerp(from.tint[i],v,k));else cur[key]=lerp(from[key],to[key],k)}}
   // camera + parallax: gentle idle drift so the depth is visible even without a mouse
   push=0;
@@ -586,11 +586,13 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   if(tween){tween.t=Math.min(1,tween.t+dt/tween.dur);const k=ease(tween.t);cam.cx=lerp(tween.from.cx,tween.to.cx,k);cam.cy=lerp(tween.from.cy,tween.to.cy,k);cam.z=lerp(tween.from.z,tween.to.z,k);
     push=Math.sin(k*Math.PI)*.05*tween.push;if(tween.t>=1)tween=null}
   if(introOn){offT.x=offT.y=off.x=off.y=0}
-  else if(!hoverOn&&!zoomed&&!reduce){offT.x=Math.sin(T*.25)*.022;offT.y=Math.sin(T*.18)*.008}
-  if(zoomed&&!tween){offT.x=Math.sin(T*.3)*.004;offT.y=0}
+  else if(!hoverOn&&!zoomed&&!reduce&&!LITE){offT.x=Math.sin(T*.25)*.022;offT.y=Math.sin(T*.18)*.008}else if(LITE&&!hoverOn&&!zoomed){offT.x=offT.y=0}
+  if(zoomed&&!tween){offT.x=LITE?0:Math.sin(T*.3)*.004;offT.y=0}
   off.x+=(offT.x-off.x)*Math.min(1,dt*3);off.y+=(offT.y-off.y)*Math.min(1,dt*3);
   if(ready){updatePatches(dt);updateSnowman(dt);updateSanta(dt);const v=vis();gl.uniform2f(U.ctr,cam.cx,cam.cy);gl.uniform2f(U.vis,v[0],v[1]);gl.uniform2f(U.off,off.x,off.y+push);
-    gl.uniform4f(U.tint,...cur.tint);gl.uniform1f(U.bright,cur.bright);gl.uniform1f(U.sat,cur.sat);gl.uniform1f(U.lift,cur.lift);gl.uniform1f(U.glowKeep,cur.keep);gl.uniform1f(U.hatHide,0);gl.uniform1f(U.glowAmt,cur.glow);gl.uniform1f(U.pw,cur.pw);gl.uniform1f(U.pmix,cur.pmix);gl.uniform3f(U.ptint,cur.pr,cur.pg,cur.pb);gl.uniform1f(U.skyAmt,cur.sky);gl.uniform3f(U.skyTop,cur.t0,cur.t1,cur.t2);gl.uniform3f(U.skyBot,cur.b0,cur.b1,cur.b2);gl.uniform1f(U.time,T);gl.uniform4f(U.hatBox,.2625,.7835,.2905,.8118);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+    gl.uniform4f(U.tint,...cur.tint);gl.uniform1f(U.bright,cur.bright);gl.uniform1f(U.sat,cur.sat);gl.uniform1f(U.lift,cur.lift);gl.uniform1f(U.glowKeep,cur.keep);gl.uniform1f(U.hatHide,0);gl.uniform1f(U.glowAmt,cur.glow);gl.uniform1f(U.pw,cur.pw);gl.uniform1f(U.pmix,cur.pmix);gl.uniform3f(U.ptint,cur.pr,cur.pg,cur.pb);gl.uniform1f(U.skyAmt,cur.sky);gl.uniform3f(U.skyTop,cur.t0,cur.t1,cur.t2);gl.uniform3f(U.skyBot,cur.b0,cur.b1,cur.b2);gl.uniform1f(U.time,T);gl.uniform4f(U.hatBox,.2625,.7835,.2905,.8118);
+    const sig=LITE?[cam.cx,cam.cy,cam.z,off.x,off.y,push,todT,vw,vh,gdpr].map(x=>x.toFixed(5)).join():'';
+    if(!LITE||glDirty||sig!==glSig||T-glT>.15){gl.drawArrays(gl.TRIANGLE_STRIP,0,4);glDirty=false;glSig=sig;glT=T}} // lite mode: only redraw the painting when it changes (window glow every 0.15 s)
   const sc=toScreen(0,0)[2]*vw/1000; // px per 0.001 image width
   g.clearRect(0,0,vw,vh);
   // stars twinkle and shooting stars
@@ -678,9 +680,12 @@ function frame(now){if(now-last<30){requestAnimationFrame(frame);return}
   g.globalAlpha=1;
   sg.clearRect(0,0,vw,vh);sg.fillStyle='#fff';flakesNear.forEach(f=>{f.y+=(22+f.r*9)*dt*(zoomed?1.6:1);f.p+=dt*.7;f.x+=Math.sin(f.p)*f.r*.35-off.x*f.r*6;if(f.y>vh+10){f.y=-10;f.x=Math.random()*vw}if(f.x<-10)f.x=vw+10;if(f.x>vw+10)f.x=-10;sg.globalAlpha=.55;sg.beginPath();sg.arc(f.x,f.y,f.r,0,6.283);sg.fill()});
   // tags follow the 3D camera
-  for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);b.style.transform=`translate(${px}px,${py}px)`}
+  for(const n in spotEls){const b=spotEls[n];const [px,py]=toScreen(+b.dataset.x,+b.dataset.y,+b.dataset.k);const tr=`translate(${Math.round(px)}px,${Math.round(py)}px)`;if(b._tr!==tr){b._tr=tr;b.style.transform=tr}}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+/* add #fps to the address to see the real frame rate on this device */
+if(/fps/.test(location.hash)){const m=document.createElement('div');m.style.cssText='position:fixed;right:8px;bottom:8px;z-index:99;font:600 13px/1.3 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.7);padding:6px 9px;border-radius:8px;pointer-events:none;white-space:pre';document.body.append(m);
+  let n=0,t0=performance.now(),worst=0,lt=t0;(function tick(t){n++;worst=Math.max(worst,t-lt);lt=t;if(t-t0>1000){const G=document.getElementById('gl');m.textContent=`${Math.round(n*1000/(t-t0))} fps (browser)  worst ${Math.round(worst)} ms\npainting ${G.width}x${G.height}  quality ${QA.toFixed(2)}${LITE?'  lite':''}`;n=0;t0=t;worst=0}requestAnimationFrame(tick)})(t0)}
 
 /* ---------- the intro: its ASCII tree dissolves into the painted tree in the square, then the camera pulls back ---------- */
 const PAINTED_TREE={u:.508,tip:.36,base:.6255}; // in village.jpg: top of the branches under the star, bottom of the lowest branches
