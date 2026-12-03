@@ -333,6 +333,9 @@ SPOTS.forEach(([x,y,n,k=1])=>{const b=document.createElement('button');b.classNa
   spotEls[n]=b;tagsEl.append(b)});
 function paintSpots(){for(const n in spotEls){const b=spotEls[n],d=+n;b.classList.toggle('today',d===TODAY);b.classList.toggle('open',OPENED.has(d)&&d<TODAY);b.classList.toggle('locked',d>TODAY)}}
 paintSpots();
+/* a tab left open overnight (TV, laptop, phone) must unlock the new door at midnight without a reload */
+function checkRealDay(){if(SIMDAY||PREVIEW)return;const t=realToday();if(t!==TODAY){TODAY=t;paintSpots()}}
+setInterval(checkRealDay,30000);addEventListener('focus',checkRealDay);addEventListener('pageshow',checkRealDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRealDay()});
 /* hidden preview mode */
 (()=>{const pv=document.getElementById('pv'),lab=document.getElementById('pvDay');
  const setDay=d=>{TODAY=clamp(d,1,25);PREVIEW=TODAY;try{sessionStorage.setItem('sbPreview',TODAY)}catch(e){}lab.textContent=TODAY>24?'All open':'Dec '+TODAY;paintSpots()};
