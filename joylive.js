@@ -4,48 +4,49 @@
      toScreen(u, y) -> [px, py] for village painting coords (0..1 of 2752x1536); sc = the village figure scale.
    She sits on a little park bench on the snowy path between the green-door cottage and the front roofs, her cane leaning
    on the bench, and now and then tosses a few crumbs to two sparrows. Tap her: she throws a big handful ("Here, birdies!"),
-   a flock of robins and sparrows swoops in and lands all around her, one perches on top of her cane and sings, then they fly off. */
+   chickadees fly in one at a time (one by the crumbs, one on the bench, one on top of her cane, which sings), then they fly off. */
 (function(){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,ez=k=>k*k*(3-2*k),K=(t,a,b)=>clamp((t-a)/(b-a),0,1);
 const INK='#2a1d14';
 const SPOT=[.811,.607];                       // bench centre on the ground, village painting units
 const sizeAt=y=>20+(y-.57)*37.7;             // same person scale as Meme and Papa (grandlive.js)
-const GAG=6.4;                                // seconds the tap gag lasts
-const CUE={toss:.45,arrive:1.1,land:1.75,perch:2.6,leave:5.3}; // index.html plays sounds on these
-const J={T:0,gag:-1,nextToss:2.5,toss:-1,crumbs:[],box:null,said:{},msgs:[],locals:null,flock:[]};
+const GAG=6.6;                                 // seconds the tap gag lasts
+const CUE={toss:.45,arrive:.6,land:1.2,perch:2.6,leave:5.0}; // index.html plays sounds on these
+const J={T:0,gag:-1,nextToss:2.5,toss:-1,crumbs:[],box:null,said:{},msgs:[]};
 function joy(){return window.FAMILY&&FAMILY.byId.joy}
-function feed(){if(J.gag>=0)return;J.gag=0;J.said={};J.crumbs.length=0;
-  // the flock: where each bird lands, relative to the bench centre in units of H (Joy's height). One is the cane bird.
-  const spots=[[-.6,.05],[-.43,.17],[-.8,-.04],[-.26,.24],[.42,.1],[.58,-.06],[-.37,0,'bench'],[.27,0,'bench']];
-  J.flock=spots.map((s,i)=>({lx:s[0],ly:s[1],on:s[2]||'snow',from:[1.6+((i*37)%7)*.25,-2.2-((i*13)%5)*.25],delay:i*.09,kind:i%3?'sparrow':'robin',ph:i*1.7,face:s[0]<0?1:-1}));
-  J.flock.push({cane:true,lx:0,ly:0,from:[1.9,-2.6],delay:.25,kind:'robin',ph:9,face:-1})}
+/* the visitors, like the chickadees that land on the forest deer: three of them, one at a time, each on its own perch.
+   from = start point (units of H from the perch), arrive = landing time (s into the gag), face = which way it faces when perched */
+const FLOCK=[{to:'snow',from:[-1.7,-1.5],arrive:1.2,face:1},{to:'bench',from:[-1.1,-1.9],arrive:1.9,face:1},{to:'cane',from:[1.6,-1.8],arrive:2.6,face:-1}];
+const REG=[{lx:-.58,ly:.1,ph:0,face:1},{lx:-.36,ly:-.02,ph:2.3,face:-1}]; // the two regulars pecking at the crumbs
+function feed(){if(J.gag>=0)return;J.gag=0;J.said={}}
+const eo=k=>1-(1-k)*(1-k)*(1-k);
 
-/* one little bird, side view, facing +x when f=1. s = body length in px. state: fly (wing flap) / peck / sit. */
-function bird(ctx,x,y,s,f,kind,t,state,ph){ctx.save();ctx.translate(x,y);ctx.scale(f,1);
-  const body=kind==='robin'?'#7a5a44':'#8a6a4a',belly=kind==='robin'?'#e0603a':'#efe0c8',lw=Math.max(.7,s*.09);
-  ctx.lineWidth=lw;ctx.strokeStyle=INK;ctx.lineJoin='round';
-  const peck=state==='peck'?Math.max(0,Math.sin(t*9+ph))*.55:0,hop=state==='sit'?Math.max(0,Math.sin(t*3+ph))*s*.05:0;
-  ctx.translate(0,-hop);
-  if(state!=='fly'){ctx.strokeStyle='#a0703a';ctx.lineWidth=lw*.8;ctx.beginPath();ctx.moveTo(-s*.05,s*.12);ctx.lineTo(-s*.08,s*.3);ctx.moveTo(s*.08,s*.12);ctx.lineTo(s*.06,s*.3);ctx.stroke();ctx.strokeStyle=INK;ctx.lineWidth=lw}
-  // tail
-  ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-s*.35,-s*.05);ctx.lineTo(-s*.72,-s*.22+(state==='fly'?s*.1:0));ctx.lineTo(-s*.66,s*.02);ctx.closePath();ctx.fill();ctx.stroke();
-  // body
-  ctx.beginPath();ctx.ellipse(0,0,s*.42,s*.3,-.1,0,6.283);ctx.fillStyle=body;ctx.fill();ctx.stroke();
-  ctx.save();ctx.beginPath();ctx.ellipse(0,0,s*.42,s*.3,-.1,0,6.283);ctx.clip();ctx.fillStyle=belly;ctx.beginPath();ctx.ellipse(s*.12,s*.14,s*.3,s*.22,0,0,6.283);ctx.fill();ctx.restore();
-  ctx.beginPath();ctx.ellipse(0,0,s*.42,s*.3,-.1,0,6.283);ctx.stroke();
-  // head (dips when pecking)
-  const hx=s*.36,hy=-s*.2+peck*s*.38;
-  ctx.beginPath();ctx.arc(hx,hy,s*.2,0,6.283);ctx.fillStyle=body;ctx.fill();ctx.stroke();
-  if(kind==='robin'){ctx.fillStyle=belly;ctx.beginPath();ctx.arc(hx+s*.06,hy+s*.06,s*.12,0,6.283);ctx.fill()}
-  ctx.fillStyle='#e8a13a';ctx.beginPath();ctx.moveTo(hx+s*.17,hy-s*.04);ctx.lineTo(hx+s*.34,hy+s*.02);ctx.lineTo(hx+s*.17,hy+s*.06);ctx.closePath();ctx.fill();ctx.lineWidth=lw*.6;ctx.stroke();
-  ctx.fillStyle='#120a06';ctx.beginPath();ctx.arc(hx+s*.07,hy-s*.05,Math.max(.6,s*.05),0,6.283);ctx.fill();
-  // wing
-  ctx.lineWidth=lw;ctx.fillStyle=kind==='robin'?'#5e4432':'#6e5236';
-  const flap=state==='fly'?Math.sin(t*26+ph):0;
-  ctx.beginPath();ctx.moveTo(-s*.12,-s*.08);
-  if(state==='fly')ctx.quadraticCurveTo(-s*.1,-s*(.3+.5*flap),-s*.42,-s*(.15+.55*flap));else ctx.quadraticCurveTo(-s*.05,s*.08,-s*.4,s*.02);
-  ctx.quadraticCurveTo(-s*.2,s*.06,-s*.12,-s*.08);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.restore()}
+/* chickadee in the paintings' ink-and-wash style (same bird as the forest deer gag). Units: about 23 long; feet at (0,0).
+   s = scale, face = 1 looks right, flap = wing phase (flying), perched = sitting with folded wings, tip = peck (0..1, tips forward over the feet) */
+function bird(c,x,y,face,flap,perched,s,tip=0){c.save();c.translate(x,y);c.scale(face*s,s);if(tip)c.rotate(tip*.55);c.lineJoin=c.lineCap='round';
+  const ink='rgba(28,22,24,.9)';c.lineWidth=.9;c.strokeStyle=ink;
+  if(!perched){const w=Math.sin(flap)*7;c.fillStyle='rgb(120,118,120)';c.beginPath();c.moveTo(-1,-7);c.quadraticCurveTo(-5,-9-w,-9,-8-w*1.6);c.quadraticCurveTo(-4,-5,1,-6);c.closePath();c.fill();c.stroke()}
+  c.fillStyle='rgb(110,108,112)';c.beginPath();c.moveTo(-6,-6);c.lineTo(-13,-5+(perched?2:0));c.lineTo(-12,-3+(perched?2:0));c.lineTo(-5,-4);c.closePath();c.fill();c.stroke(); // tail
+  c.fillStyle='rgb(214,196,172)';c.beginPath();c.ellipse(-1,-6,6.4,4.6,-.12,0,6.283);c.fill();c.stroke(); // body
+  c.fillStyle='rgb(244,240,232)';c.beginPath();c.ellipse(0,-4.6,4.2,2.6,-.1,0,6.283);c.fill();
+  c.fillStyle='rgb(132,130,134)';c.beginPath();c.ellipse(-2.6,-6.8,3.8,2.4,-.25,0,6.283);c.fill(); // folded wing
+  c.fillStyle='rgb(244,240,232)';c.beginPath();c.arc(4.4,-10.6,3.8,0,6.283);c.fill();c.stroke(); // head
+  c.fillStyle='rgb(26,22,24)';c.beginPath();c.arc(4.4,-10.6,3.8,Math.PI*1.02,Math.PI*2.05);c.closePath();c.fill(); // cap
+  c.beginPath();c.moveTo(5.5,-8.6);c.quadraticCurveTo(7,-7,5,-6.6);c.quadraticCurveTo(4,-7.6,5.5,-8.6);c.fill(); // bib
+  c.fillStyle='rgb(10,8,8)';c.beginPath();c.arc(5.6,-10.4,.8,0,6.283);c.fill();
+  c.fillStyle='rgb(60,50,44)';c.beginPath();c.moveTo(8,-10.2);c.lineTo(10,-9.8);c.lineTo(8,-9.2);c.fill();
+  if(perched){c.strokeStyle='rgba(40,30,26,.9)';c.lineWidth=.8;c.beginPath();c.moveTo(-1,-1.6);c.lineTo(-1,0);c.moveTo(1.5,-1.6);c.lineTo(1.5,0);c.stroke()}
+  if(!perched){const w=Math.sin(flap)*7;c.fillStyle='rgb(140,138,142)';c.strokeStyle=ink;c.beginPath();c.moveTo(-2,-7);c.quadraticCurveTo(-3,-12-w,-7,-15-w*1.8);c.quadraticCurveTo(-1,-10,2,-7);c.closePath();c.fill();c.stroke()}
+  c.restore()}
+/* where a visitor is at time t of the gag: fly in on a curve and ease into the landing, little bob, the odd hop, then fly off */
+function visitor(B,t,p,H,i){const fly=.8,leave=CUE.leave+i*.12;
+  if(t<B.arrive-fly)return null;
+  if(t<B.arrive){const k=(t-(B.arrive-fly))/fly,e=eo(k);const f=[p[0]+B.from[0]*H,p[1]+B.from[1]*H],mx=(f[0]+p[0])/2,my=Math.min(f[1],p[1])-H*.35;
+    return{x:(1-e)*(1-e)*f[0]+2*(1-e)*e*mx+e*e*p[0],y:(1-e)*(1-e)*f[1]+2*(1-e)*e*my+e*e*p[1],face:f[0]<p[0]?1:-1,flap:t*38,perched:false}}
+  if(t<leave){const k=t-B.arrive;const bob=k<.25?Math.sin(k/.25*Math.PI)*H*.012:0;const hp=(k+i*.3)%1.1;const hop=hp<.18&&B.to!=='cane'?Math.sin(hp/.18*Math.PI)*H*.018:0;
+    return{x:p[0],y:p[1]+bob-hop,face:B.face,perched:true,tip:B.to==='snow'?Math.max(0,Math.sin(k*5))*.9*(k>.4?1:0):0}}
+  const k=t-leave;if(k>1.6)return null;const dir=B.to==='cane'?1:-1;
+  return{x:p[0]+dir*k*H*1.4+Math.sin(k*9)*H*.02,y:p[1]-k*H*1.1-k*k*H*.4,face:dir,flap:t*40,perched:false}}
 
 function bench(ctx,x,y,H){const w=H*.42,seat=H*.2,back=H*.42,lw=Math.max(.8,H*.012);ctx.lineJoin='round';ctx.lineCap='round';
   // shadow
@@ -70,8 +71,7 @@ function note(ctx,x,y,s,a){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=INK;ctx.st
 
 function frame(ctx,toScreen,sc,dt){const S=joy();if(!S)return;J.T+=dt;const T=J.T;
   const [bx,by]=toScreen(SPOT[0],SPOT[1]);const H=sc*sizeAt(SPOT[1])*1.05/.93*S.ht;
-  if(!J.locals)J.locals=[{lx:-.55,ly:.1,ph:0,face:1,kind:'sparrow',hop:0},{lx:-.34,ly:-.05,ph:2.3,face:1,kind:'sparrow',hop:0}];
-  let g=J.gag;if(g>=0){J.gag+=dt;if(J.gag>GAG){J.gag=-1;J.flock.length=0}}
+  let g=J.gag;if(g>=0){J.gag+=dt;if(J.gag>GAG)J.gag=-1}
   const gag=g>=0;
   // idle crumb toss every few seconds
   if(!gag){J.nextToss-=dt;if(J.nextToss<=0){J.toss=0;J.nextToss=4+Math.random()*3}}
@@ -85,7 +85,7 @@ function frame(ctx,toScreen,sc,dt){const S=joy();if(!S)return;J.T+=dt;const T=J.
   // Joy, seated a little left of centre; left hand tosses crumbs (body units of H, from the seat)
   const jx=bx-B.w*.18;
   const hand=[lerp(-.13,-.3,tossK),lerp(.47,.72,tossK),1];
-  const expr=gag?(g<CUE.toss+.3?'happy':g<CUE.land?'o':'happy'):(tossK>.5?'happy':null);
+  const expr=gag?(g<CUE.toss+.3?'happy':g<CUE.land+.2?null:'happy'):(tossK>.5?'happy':null);
   const out=FAMILY.drawPerson(S,jx,B.seatY,H,T,{pose:'sit',noCane:true,noShadow:true,face:1,expr,hands:[hand,null],feet:[[-.1,.172],[.1,.172]]});
   // crumbs
   if(J.toss>=.45&&!J._tossed){J._tossed=1;spawnCrumbs(out.handL,H,5,by)}
@@ -93,23 +93,13 @@ function frame(ctx,toScreen,sc,dt){const S=joy();if(!S)return;J.T+=dt;const T=J.
   if(gag&&g>=CUE.toss&&!J.said.toss){J.said.toss=1;spawnCrumbs(out.handL,H,16,by);J.msgs.push({text:'Here, birdies!',t:0})}
   for(let i=J.crumbs.length-1;i>=0;i--){const c=J.crumbs[i];c.t+=dt;if(!c.down){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=H*3*dt;if(c.y>=c.gy){c.y=c.gy;c.down=1}}if(c.t>(gag?6:3.5)){J.crumbs.splice(i,1);continue}
     ctx.fillStyle='#b07a3e';ctx.beginPath();ctx.arc(c.x,c.y,Math.max(.8,H*.009),0,6.283);ctx.fill()}
-  // the two regulars peck near her feet; during the gag they flutter up as the flock arrives, then settle again
-  const bs=Math.max(3,H*.16);
-  for(const b of J.locals){const x=bx+b.lx*H,y=by+b.ly*H*.45;const up=gag?Math.sin(K(g,CUE.arrive-.2,CUE.land+.2)*Math.PI)*H*.15:0;
-    bird(ctx,x,y-bs*.3-up,bs,b.face,b.kind,T,up>1?'fly':'peck',b.ph)}
-  // the flock
-  if(gag){for(const b of J.flock){let tx,ty,st='sit';
-      if(b.cane){tx=caneTop[0]+H*.01;ty=caneTop[1]-bs*.28}
-      else if(b.on==='bench'){tx=bx+b.lx*H;ty=B.backY-bs*.3}
-      else{tx=bx+b.lx*H;ty=by+b.ly*H*.45-bs*.3;st='peck'}
-      const t0=CUE.arrive+b.delay+(b.cane?CUE.perch-CUE.land:0),t1=t0+.65;
-      let x,y,state;
-      if(g<t0){continue}
-      else if(g<t1){const k=ez(K(g,t0,t1));const fx=tx+b.from[0]*H,fy=ty+b.from[1]*H;x=lerp(fx,tx,k);y=lerp(fy,ty,k)-Math.sin(k*Math.PI)*H*.25;state='fly'}
-      else if(g<CUE.leave+b.delay*.5){x=tx;y=ty;state=b.cane?'sit':st}
-      else{const k=K(g,CUE.leave+b.delay*.5,CUE.leave+b.delay*.5+.8);x=tx+(b.cane?1:b.lx<0?-1:1)*k*H*1.6;y=ty-k*k*H*1.8;state='fly'}
-      bird(ctx,x,y,bs,state==='fly'?(g<t1?-1:(b.cane||b.lx>=0?1:-1)):b.face,b.kind,T,state,b.ph);
-      if(b.cane&&state==='sit'){const k=(g-t1);for(let n=0;n<3;n++){const q=((k*.9+n/3)%1);note(ctx,x+bs*.4+q*H*.12,y-bs*.5-q*H*.3,bs*.55,Math.min(1,q*5,(1-q)*3))}}}}
+  // the two regulars peck calmly at the crumbs (a hop now and then); a third arrives in each gag, then the cane bird sings
+  const bs=H*.0074;
+  REG.forEach((b,i)=>{const x=bx+b.lx*H,y=by+b.ly*H*.45;const k=(T*.7+b.ph)%3.2;const hop=k>2.9?Math.sin((k-2.9)/.3*Math.PI)*H*.02:0;
+    bird(ctx,x,y-hop,b.face*(k>1.6&&k<2.9?-1:1),0,true,bs,k<1.4?Math.max(0,Math.sin(k*6)):0)});
+  if(gag){const perch={snow:[bx-B.w*1.05,by+H*.035],bench:[bx-B.w*.75,B.backY-H*.012],cane:[caneTop[0]+H*.004,caneTop[1]-H*.01]};
+    FLOCK.forEach((B2,i)=>{const s=visitor(B2,g,perch[B2.to],H,i);if(!s)return;bird(ctx,s.x,s.y,s.face,s.flap||0,s.perched,bs,s.tip||0);
+      if(B2.to==='cane'&&s.perched&&g>B2.arrive+.3){const k=g-B2.arrive-.3;for(let n=0;n<2;n++){const q=((k*.7+n/2)%1);note(ctx,s.x+H*.05+q*H*.1,s.y-H*.14-q*H*.22,H*.05,Math.min(1,q*5,(1-q)*3)*.85)}}})}
   // speech
   for(let i=J.msgs.length-1;i>=0;i--){const m=J.msgs[i];m.t+=dt/1.3;if(m.t>1){J.msgs.splice(i,1);continue}
     bubble(ctx,m.text,jx,B.seatY-H*1.05-m.t*H*.15,Math.max(11,H*.2),Math.min(1,m.t*8,(1-m.t)*3))}
